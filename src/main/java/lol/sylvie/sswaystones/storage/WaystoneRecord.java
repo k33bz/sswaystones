@@ -93,8 +93,8 @@ public final class WaystoneRecord {
 
     // Landing spots beside the waystone, checked in this order
     private static final List<Vec3i> LANDING_CHECKS = List.of(new Vec3i(-1, -1, 0), new Vec3i(1, -1, 0),
-            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1),
-            new Vec3i(1, -1, -1), new Vec3i(-1, -1, 1));
+            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1), new Vec3i(1, -1, -1),
+            new Vec3i(-1, -1, 1));
 
     public void handleTeleport(ServerPlayer player) {
         Level world = player.level();
@@ -109,8 +109,10 @@ public final class WaystoneRecord {
 
         Configuration.Instance config = Waystones.configuration.getInstance();
 
-        // The viewer may have been open for a while, so everything the viewer checked when it opened is checked
-        // again at click time: combat, whether this waystone still exists, and whether the player may still use it
+        // The viewer may have been open for a while, so everything the viewer checked
+        // when it opened is checked
+        // again at click time: combat, whether this waystone still exists, and whether
+        // the player may still use it
         if (Waystones.isInCombat(player)) {
             player.sendOverlayMessage(
                     Component.translatable("error.sswaystones.combat_cooldown").withStyle(ChatFormatting.RED));
@@ -149,9 +151,12 @@ public final class WaystoneRecord {
             return;
         }
 
-        // Teleporting never breaks or places blocks. Paranoid teleport used to break the block above the waystone
-        // with drops and build a cobblestone floor, which ignored claims and let anyone empty a chest stacked on
-        // someone else's waystone. Now, with paranoid teleport on, a waystone with nowhere safe to stand is refused
+        // Teleporting never breaks or places blocks. Paranoid teleport used to break
+        // the block above the waystone
+        // with drops and build a cobblestone floor, which ignored claims and let anyone
+        // empty a chest stacked on
+        // someone else's waystone. Now, with paranoid teleport on, a waystone with
+        // nowhere safe to stand is refused
         BlockPos target = findLanding(targetWorld, waystonePos);
         if (target == null) {
             if (config.safeTeleport) {
@@ -184,7 +189,8 @@ public final class WaystoneRecord {
                 center.y() + 1f, center.z(), 16, 0.5d, 0.5d, 0.5d, 0.1d);
     }
 
-    // First spot beside the waystone with solid ground and two clear blocks above it, or null if there is none
+    // First spot beside the waystone with solid ground and two clear blocks above
+    // it, or null if there is none
     @Nullable
     private static BlockPos findLanding(ServerLevel level, BlockPos waystonePos) {
         for (Vec3i check : LANDING_CHECKS) {
@@ -233,7 +239,8 @@ public final class WaystoneRecord {
         if (icon != null && icon != Items.PLAYER_HEAD)
             return icon.getDefaultInstance();
 
-        // The owner's skin comes from Mojang. SkinCache looks it up off the server thread, so this never blocks
+        // The owner's skin comes from Mojang. SkinCache looks it up off the server
+        // thread, so this never blocks
         GameProfile profile = server != null
                 ? SkinCache.profileFor(server, this.getOwnerUUID(), this.getOwnerName())
                 : new GameProfile(this.getOwnerUUID(), this.getOwnerName());
@@ -261,7 +268,8 @@ public final class WaystoneRecord {
         return waystoneName;
     }
 
-    // Every name passes through here, from the anvil, dialog, Bedrock form, command and old saves alike
+    // Every name passes through here, from the anvil, dialog, Bedrock form, command
+    // and old saves alike
     public void setWaystoneName(String waystoneName) {
         this.waystoneName = WaystoneNames.sanitize(waystoneName);
     }

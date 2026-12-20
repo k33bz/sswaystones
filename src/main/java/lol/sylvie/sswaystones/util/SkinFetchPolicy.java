@@ -8,7 +8,8 @@ package lol.sylvie.sswaystones.util;
 public final class SkinFetchPolicy {
     // A skin we have is refreshed hourly, so a changed skin shows up eventually
     public static final long REFRESH_MS = 60L * 60L * 1000L;
-    // A failed lookup (Mojang down, rate limited, offline-mode UUID) is retried every five minutes, not every frame
+    // A failed lookup (Mojang down, rate limited, offline-mode UUID) is retried
+    // every five minutes, not every frame
     public static final long RETRY_MS = 5L * 60L * 1000L;
 
     private SkinFetchPolicy() {

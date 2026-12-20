@@ -17,13 +17,16 @@ public class PlayerData {
         this(new ArrayList<>());
     }
 
-    // Saves written before 1.3.2+k33bz.10 can hold the same hash twice, so duplicates are dropped on load
+    // Saves written before 1.3.2+k33bz.10 can hold the same hash twice, so
+    // duplicates are dropped on load
     public PlayerData(List<String> discoveredWaystones) {
         this.discoveredWaystones = new ArrayList<>(new LinkedHashSet<>(discoveredWaystones));
     }
 
-    // Each waystone is listed once. Placing a waystone used to add it twice (once on creation, once on the
-    // first right-click), and forgetting removed only one copy, so a forgotten waystone stayed usable
+    // Each waystone is listed once. Placing a waystone used to add it twice (once
+    // on creation, once on the
+    // first right-click), and forgetting removed only one copy, so a forgotten
+    // waystone stayed usable
     public void discover(String hash) {
         if (!discoveredWaystones.contains(hash))
             discoveredWaystones.add(hash);

@@ -20,10 +20,12 @@ import org.jetbrains.annotations.Nullable;
  * Waystone owners' skins, fetched from Mojang on a background thread.
  *
  * <p>
- * Head icons used to call {@code SessionService.fetchProfile} on the server thread, a blocking HTTP request per icon.
- * Paging through the viewer, or a tick with {@code physical_icon_display} on, could stall the whole server for as
- * long as Mojang took to answer. Now the first request for an owner queues one lookup and returns a plain head; the
- * skin appears the next time the icon is built.
+ * Head icons used to call {@code SessionService.fetchProfile} on the server
+ * thread, a blocking HTTP request per icon. Paging through the viewer, or a
+ * tick with {@code physical_icon_display} on, could stall the whole server for
+ * as long as Mojang took to answer. Now the first request for an owner queues
+ * one lookup and returns a plain head; the skin appears the next time the icon
+ * is built.
  */
 public final class SkinCache {
     private record Entry(@Nullable GameProfile profile, long at, boolean pending) {
@@ -31,7 +33,8 @@ public final class SkinCache {
 
     private static final Map<UUID, Entry> CACHE = new ConcurrentHashMap<>();
 
-    // One daemon thread: lookups are rare, and it can never hold up a server shutdown
+    // One daemon thread: lookups are rare, and it can never hold up a server
+    // shutdown
     private static final ExecutorService FETCHER = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "sswaystones-skin-fetch");
         thread.setDaemon(true);
@@ -41,7 +44,8 @@ public final class SkinCache {
     private SkinCache() {
     }
 
-    // Never blocks. Returns the cached profile with its skin, or a bare one while the lookup runs
+    // Never blocks. Returns the cached profile with its skin, or a bare one while
+    // the lookup runs
     public static GameProfile profileFor(MinecraftServer server, UUID id, String name) {
         long now = System.currentTimeMillis();
         Entry entry = CACHE.get(id);

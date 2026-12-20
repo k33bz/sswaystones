@@ -139,7 +139,8 @@ public class BedrockViewerGui {
             if (name == null)
                 return;
 
-            // The form may have been open a while; an admin could have taken the waystone over since
+            // The form may have been open a while; an admin could have taken the waystone
+            // over since
             if (!waystone.canPlayerEdit(player))
                 return;
 
@@ -163,8 +164,10 @@ public class BedrockViewerGui {
         return builder.build();
     }
 
-    // Floodgate delivers form responses off the server thread. Waystone data, player data and the world are only
-    // safe to touch from the server thread, so every response handler hops there first
+    // Floodgate delivers form responses off the server thread. Waystone data,
+    // player data and the world are only
+    // safe to touch from the server thread, so every response handler hops there
+    // first
     private static void onServerThread(ServerPlayer player, Runnable task) {
         MinecraftServer server = player.level().getServer();
         if (server.isSameThread())

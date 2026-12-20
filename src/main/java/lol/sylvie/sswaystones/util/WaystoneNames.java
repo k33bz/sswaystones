@@ -16,9 +16,11 @@ public final class WaystoneNames {
      * Drops legacy formatting codes and control characters, then caps the length.
      *
      * <p>
-     * The Java anvil and dialog inputs already refuse '§', but Bedrock forms and {@code /waystonesettings apply} pass
-     * text through untouched, so a name could carry colour codes, obfuscation or line breaks into everyone's viewer and
-     * the floating name hologram. Every name is cleaned here, including names loaded from older saves.
+     * The Java anvil and dialog inputs already refuse '§', but Bedrock forms and
+     * {@code /waystonesettings apply} pass text through untouched, so a name could
+     * carry colour codes, obfuscation or line breaks into everyone's viewer and the
+     * floating name hologram. Every name is cleaned here, including names loaded
+     * from older saves.
      */
     public static String sanitize(String name) {
         if (name == null)

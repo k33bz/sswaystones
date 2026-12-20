@@ -367,7 +367,8 @@ public class JavaViewerGui extends SimpleGui {
             }
         }
 
-        // The menu was built with the rights the player had when it opened. A click re-checks them, so an admin
+        // The menu was built with the rights the player had when it opened. A click
+        // re-checks them, so an admin
         // taking over the waystone or a revoked permission takes effect at once
         private boolean mayToggle(String node, boolean defaultValue) {
             boolean allowed = waystone.canPlayerEdit(player) && (defaultValue

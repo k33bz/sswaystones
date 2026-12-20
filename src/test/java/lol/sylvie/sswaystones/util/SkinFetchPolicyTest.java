@@ -24,7 +24,8 @@ class SkinFetchPolicyTest {
 
     @Test
     void ownerAlreadyBeingFetchedIsNotQueuedAgain() {
-        // Paging the viewer or a ticking icon display must not pile up duplicate lookups
+        // Paging the viewer or a ticking icon display must not pile up duplicate
+        // lookups
         assertFalse(shouldFetch(true, true, false, NOW, NOW));
         assertFalse(shouldFetch(true, true, true, NOW - 10 * REFRESH_MS, NOW));
     }
