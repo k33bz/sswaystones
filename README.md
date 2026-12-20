@@ -1,6 +1,6 @@
 # Server-Side Waystones (k33bz fork)
 
-**Minecraft 26.3** · [`main`](../../tree/main)<br>
+**Minecraft 26.4.1** · [`main`](../../tree/main)<br>
 [![build](https://img.shields.io/github/actions/workflow/status/k33bz/sswaystones/build.yml?branch=main&label=build&style=flat-square)](https://github.com/k33bz/sswaystones/actions/workflows/build.yml?query=branch%3Amain)
 [![sswaystones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/k33bz/sswaystones/badges/main/mod.json&label=sswaystones&style=flat-square)](https://github.com/k33bz/sswaystones/actions/workflows/build.yml?query=branch%3Amain)
 [![tested on](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/k33bz/sswaystones/badges/main/minecraft.json&label=tested%20on&style=flat-square)](https://github.com/k33bz/sswaystones/actions/workflows/build.yml?query=branch%3Amain)
@@ -71,7 +71,8 @@ It is a drop-in replacement: same mod id, save data, config file and permissions
 
 | Branch | Minecraft |
 |---|---|
-| `main` | 26.3 |
+| `main` | 26.4.1 |
+| `26.3` | 26.3 |
 | `26.2` | 26.2 |
 | `26.1` | 26.1 |
 
