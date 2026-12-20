@@ -9,7 +9,6 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.lang.reflect.Field;
@@ -28,6 +27,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.IdentifierException;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -41,9 +41,8 @@ import net.minecraft.world.item.Items;
 public class WaystonesCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(literal("sswaystones")
-                .requires(source -> Permissions.check(source, "sswaystones.command", PermissionLevel.ADMINS))
-                .executes(context -> {
+        dispatcher.register(
+                literal("sswaystones").requires(CommandPermissions.admin("sswaystones.command")).executes(context -> {
                     String version = FabricLoader.getInstance().getModContainer(Waystones.MOD_ID).orElseThrow()
                             .getMetadata().getVersion().getFriendlyString();
                     context.getSource().sendSuccess(
@@ -64,9 +63,9 @@ public class WaystonesCommand {
                     }
 
                     return 1;
-                })).then(literal("remove").then(argument("hash", StringArgumentType.word()).executes(context -> {
+                })).then(literal("remove").then(argument("hash", StringArgument.word()).executes(context -> {
                     WaystoneStorage storage = WaystoneStorage.getServerState(context.getSource().getServer());
-                    String search = StringArgumentType.getString(context, "hash").toLowerCase(Locale.ROOT);
+                    String search = StringArgument.getString(context, "hash").toLowerCase(Locale.ROOT);
                     Optional<Map.Entry<String, WaystoneRecord>> entry = storage.waystones.entrySet().stream()
                             .filter(w -> w.getKey().toLowerCase(Locale.ROOT).startsWith(search)).findFirst();
                     if (entry.isEmpty()) {
@@ -89,9 +88,7 @@ public class WaystonesCommand {
                             () -> Component.translatable("command.sswaystones.waystone_removed_successfully"), true);
 
                     return 1;
-                })))
-                .then(literal("showall")
-                        .requires(source -> Permissions.check(source, "sswaystones.showall", PermissionLevel.ADMINS))
+                }))).then(literal("showall").requires(CommandPermissions.admin("sswaystones.showall"))
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             UUID uuid = player.getUUID();
@@ -108,122 +105,117 @@ public class WaystonesCommand {
                             }
 
                             return 1;
-                        }))
-                .then(literal("config").then(literal("help").executes(context -> {
-                    context.getSource()
-                            .sendSuccess(() -> Component.translatable("command.sswaystones.config_help_header"), false);
-                    for (Map.Entry<String, Component> option : getConfigOptions().entrySet()) {
-                        context.getSource()
-                                .sendSuccess(() -> Component.translatable("command.sswaystones.config_format",
-                                        formatKey(option.getKey()), option.getValue()), false);
-                    }
-                    return 1;
-                })).then(literal("reload").executes(context -> {
-                    Waystones.configuration.load();
-                    context.getSource().sendSuccess(
-                            () -> Component.translatable("command.sswaystones.config_reload_success"), true);
-                    return 1;
-                })).then(literal("save").executes(context -> {
-                    Waystones.configuration.save();
-                    context.getSource().sendSuccess(
-                            () -> Component.translatable("command.sswaystones.config_save_success"), false);
-                    return 1;
-                })).then(literal("set").then(argument("key", StringArgumentType.word())
-                        .then(argument("value", StringArgumentType.greedyString()).executes(context -> {
-                            String key = StringArgumentType.getString(context, "key");
-                            Field field = getConfigByName(key);
-                            if (field == null)
-                                throw new CommandSyntaxException(
-                                        CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
-                                        Component.translatable("command.sswaystones.config_not_found"));
-                            Configuration.Instance instance = Waystones.configuration.getInstance();
-                            field.setAccessible(true);
-
-                            Class<?> type = field.getType();
-                            String value = StringArgumentType.getString(context, "value");
-                            Object newValue;
-                            try {
-                                if (type == int.class) {
-                                    field.set(instance, Integer.parseInt(value));
-                                } else if (type == float.class) {
-                                    field.set(instance, Float.parseFloat(value));
-                                } else if (type == double.class) {
-                                    field.set(instance, Double.parseDouble(value));
-                                } else if (type == boolean.class) {
-                                    field.set(instance, Boolean.parseBoolean(value));
-                                } else if (type == String.class) {
-                                    field.set(instance, value);
-                                } else if (type == List.class) {
-                                    field.set(instance,
-                                            List.of(value.replaceAll("^\\[\\s*|\\s*]$|\"", "").split(",\\s")));
-                                }
-                                newValue = field.get(instance);
-                            } catch (IllegalAccessException e) {
-                                throw new RuntimeException(e);
-                            } catch (NumberFormatException e) {
-                                throw new CommandSyntaxException(
-                                        CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedInt(),
-                                        Component.translatable("command.sswaystones.config_set_invalid_type"));
+                        })).then(literal("config").then(literal("help").executes(context -> {
+                            context.getSource().sendSuccess(
+                                    () -> Component.translatable("command.sswaystones.config_help_header"), false);
+                            for (Map.Entry<String, Component> option : getConfigOptions().entrySet()) {
+                                context.getSource()
+                                        .sendSuccess(() -> Component.translatable("command.sswaystones.config_format",
+                                                formatKey(option.getKey()), option.getValue()), false);
                             }
-
-                            NameGenerator.reloadFiles();
-
-                            context.getSource()
-                                    .sendSuccess(() -> Component.translatable("command.sswaystones.config_set_success",
-                                            formatKey(key), formatValue(newValue)), true);
                             return 1;
-                        }))))
-                        .then(literal("get").then(argument("key", StringArgumentType.string()).executes(context -> {
-                            String key = StringArgumentType.getString(context, "key");
-                            Field field = getConfigByName(key);
-                            if (field == null)
-                                throw new CommandSyntaxException(
-                                        CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
-                                        Component.translatable("command.sswaystones.config_not_found"));
-                            Configuration.Instance instance = Waystones.configuration.getInstance();
-
-                            context.getSource().sendSuccess(() -> {
-                                try {
-                                    return Component.translatable("command.sswaystones.config_format", formatKey(key),
-                                            formatValue(field.get(instance)));
-                                } catch (IllegalAccessException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            }, false);
-
+                        })).then(literal("reload").executes(context -> {
+                            Waystones.configuration.load();
+                            context.getSource().sendSuccess(
+                                    () -> Component.translatable("command.sswaystones.config_reload_success"), true);
                             return 1;
-                        })))));
+                        })).then(literal("save").executes(context -> {
+                            Waystones.configuration.save();
+                            context.getSource().sendSuccess(
+                                    () -> Component.translatable("command.sswaystones.config_save_success"), false);
+                            return 1;
+                        })).then(literal("set").then(argument("key", StringArgument.word())
+                                .then(argument("value", StringArgument.greedyString()).executes(context -> {
+                                    String key = StringArgument.getString(context, "key");
+                                    Field field = getConfigByName(key);
+                                    if (field == null)
+                                        throw new CommandSyntaxException(
+                                                CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
+                                                Component.translatable("command.sswaystones.config_not_found"));
+                                    Configuration.Instance instance = Waystones.configuration.getInstance();
+                                    field.setAccessible(true);
+
+                                    Class<?> type = field.getType();
+                                    String value = StringArgument.getString(context, "value");
+                                    Object newValue;
+                                    try {
+                                        if (type == int.class) {
+                                            field.set(instance, Integer.parseInt(value));
+                                        } else if (type == float.class) {
+                                            field.set(instance, Float.parseFloat(value));
+                                        } else if (type == double.class) {
+                                            field.set(instance, Double.parseDouble(value));
+                                        } else if (type == boolean.class) {
+                                            field.set(instance, Boolean.parseBoolean(value));
+                                        } else if (type == String.class) {
+                                            field.set(instance, value);
+                                        } else if (type == List.class) {
+                                            field.set(instance,
+                                                    List.of(value.replaceAll("^\\[\\s*|\\s*]$|\"", "").split(",\\s")));
+                                        }
+                                        newValue = field.get(instance);
+                                    } catch (IllegalAccessException e) {
+                                        throw new RuntimeException(e);
+                                    } catch (NumberFormatException e) {
+                                        throw new CommandSyntaxException(
+                                                CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedInt(),
+                                                Component.translatable("command.sswaystones.config_set_invalid_type"));
+                                    }
+
+                                    NameGenerator.reloadFiles();
+
+                                    context.getSource()
+                                            .sendSuccess(() -> Component.translatable(
+                                                    "command.sswaystones.config_set_success", formatKey(key),
+                                                    formatValue(newValue)), true);
+                                    return 1;
+                                }))))
+                                .then(literal("get").then(argument("key", StringArgument.string()).executes(context -> {
+                                    String key = StringArgument.getString(context, "key");
+                                    Field field = getConfigByName(key);
+                                    if (field == null)
+                                        throw new CommandSyntaxException(
+                                                CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
+                                                Component.translatable("command.sswaystones.config_not_found"));
+                                    Configuration.Instance instance = Waystones.configuration.getInstance();
+
+                                    context.getSource().sendSuccess(() -> {
+                                        try {
+                                            return Component.translatable("command.sswaystones.config_format",
+                                                    formatKey(key), formatValue(field.get(instance)));
+                                        } catch (IllegalAccessException e) {
+                                            throw new RuntimeException(e);
+                                        }
+                                    }, false);
+
+                                    return 1;
+                                })))));
 
         // apply is what the settings dialog submits; it checks every permission itself
         dispatcher.register(literal("waystonesettings")
                 .then(literal("apply").then(
-                        argument("args", StringArgumentType.greedyString()).executes(WaystonesCommand::applySettings)))
+                        argument("args", StringArgument.greedyString()).executes(WaystonesCommand::applySettings)))
                 // Hooks for the test harness
-                .then(literal("testcreate")
-                        .requires(source -> Permissions.check(source, "sswaystones.manager", PermissionLevel.ADMINS))
+                .then(literal("testcreate").requires(CommandPermissions.admin("sswaystones.manager"))
                         .executes(WaystonesCommand::testCreate))
-                .then(literal("testopen")
-                        .requires(source -> Permissions.check(source, "sswaystones.manager", PermissionLevel.ADMINS))
-                        .then(argument("hash", StringArgumentType.word()).executes(WaystonesCommand::testOpen)))
-                .then(literal("get")
-                        .requires(source -> Permissions.check(source, "sswaystones.manager", PermissionLevel.ADMINS))
-                        .then(argument("hash", StringArgumentType.word()).executes(WaystonesCommand::testGet)))
-                .then(literal("icon")
-                        .requires(source -> Permissions.check(source, "sswaystones.manager", PermissionLevel.ADMINS))
-                        .then(argument("hash", StringArgumentType.word())
-                                .then(argument("item", StringArgumentType.greedyString())
-                                        .executes(WaystonesCommand::setIcon)))));
+                .then(literal("testopen").requires(CommandPermissions.admin("sswaystones.manager"))
+                        .then(argument("hash", StringArgument.word()).executes(WaystonesCommand::testOpen)))
+                .then(literal("get").requires(CommandPermissions.admin("sswaystones.manager"))
+                        .then(argument("hash", StringArgument.word()).executes(WaystonesCommand::testGet)))
+                .then(literal("icon").requires(CommandPermissions.admin("sswaystones.manager"))
+                        .then(argument("hash", StringArgument.word()).then(
+                                argument("item", StringArgument.greedyString()).executes(WaystonesCommand::setIcon)))));
     }
 
     // IconGui from the console, e.g. a respawn anchor for the spawn waystone
     private static int setIcon(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         WaystoneStorage storage = WaystoneStorage.getServerState(context.getSource().getServer());
-        WaystoneRecord record = storage.getWaystone(StringArgumentType.getString(context, "hash"));
+        WaystoneRecord record = storage.getWaystone(StringArgument.getString(context, "hash"));
         if (record == null) {
             throw new CommandSyntaxException(CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
                     Component.translatable("command.sswaystones.waystone_not_found"));
         }
-        String itemId = StringArgumentType.getString(context, "item");
+        String itemId = StringArgument.getString(context, "item");
         Identifier id;
         try {
             id = Identifier.parse(itemId);
@@ -246,7 +238,7 @@ public class WaystonesCommand {
     // One parseable line of settings, since /data can't see the SavedData store
     private static int testGet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         WaystoneStorage storage = WaystoneStorage.getServerState(context.getSource().getServer());
-        WaystoneRecord record = storage.getWaystone(StringArgumentType.getString(context, "hash"));
+        WaystoneRecord record = storage.getWaystone(StringArgument.getString(context, "hash"));
         if (record == null) {
             throw new CommandSyntaxException(CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
                     Component.translatable("command.sswaystones.waystone_not_found"));
@@ -275,7 +267,7 @@ public class WaystonesCommand {
     private static int testOpen(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         WaystoneStorage storage = WaystoneStorage.getServerState(context.getSource().getServer());
-        WaystoneRecord record = storage.getWaystone(StringArgumentType.getString(context, "hash"));
+        WaystoneRecord record = storage.getWaystone(StringArgument.getString(context, "hash"));
         if (record == null) {
             throw new CommandSyntaxException(CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
                     Component.translatable("command.sswaystones.waystone_not_found"));
@@ -286,20 +278,24 @@ public class WaystonesCommand {
 
     private static int applySettings(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        ApplyArgs args = ApplyArgs.parse(StringArgumentType.getString(context, "args"));
+        ApplyArgs args = ApplyArgs.parse(StringArgument.getString(context, "args"));
 
         WaystoneStorage storage = WaystoneStorage.getServerState(context.getSource().getServer());
         WaystoneRecord waystone = storage.getWaystone(args.hash());
-        // A hash is just the SHA-256 of a position, so anyone can compute one. Unknown and not-yours get the same
-        // answer, or this command would tell a player whether a hidden waystone stands at any coordinates they try
+        // A hash is just the SHA-256 of a position, so anyone can compute one. Unknown
+        // and not-yours get the same
+        // answer, or this command would tell a player whether a hidden waystone stands
+        // at any coordinates they try
         if (waystone == null || !waystone.canPlayerEdit(player)) {
             player.sendSystemMessage(Component.translatable("error.sswaystones.no_modification_permission")
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
 
-        // The settings dialog is only ever opened at the waystone. apply used to reopen the viewer wherever the
-        // player stood, so anyone who knew one of their waystone hashes had a free portable waystone. Away from the
+        // The settings dialog is only ever opened at the waystone. apply used to reopen
+        // the viewer wherever the
+        // player stood, so anyone who knew one of their waystone hashes had a free
+        // portable waystone. Away from the
         // waystone, only managers may apply, and the viewer is never opened remotely
         boolean atWaystone = isAtWaystone(player, waystone);
         if (!atWaystone && !Permissions.check(player, "sswaystones.manager", PermissionLevel.ADMINS)) {
@@ -374,7 +370,8 @@ public class WaystonesCommand {
         return 1;
     }
 
-    // Same dimension and within reach, plus a few blocks of slack for walking while the dialog was open
+    // Same dimension and within reach, plus a few blocks of slack for walking while
+    // the dialog was open
     private static boolean isAtWaystone(ServerPlayer player, WaystoneRecord waystone) {
         return player.level().dimension().equals(waystone.getWorldKey())
                 && player.isWithinBlockInteractionRange(waystone.getPos(), 4.0);
