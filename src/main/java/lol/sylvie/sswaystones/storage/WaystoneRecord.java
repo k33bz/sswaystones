@@ -4,7 +4,6 @@
 */
 package lol.sylvie.sswaystones.storage;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -18,9 +17,8 @@ import lol.sylvie.sswaystones.gui.AccessIcons;
 import lol.sylvie.sswaystones.gui.AccessMode;
 import lol.sylvie.sswaystones.gui.ViewerUtil;
 import lol.sylvie.sswaystones.util.HashUtil;
-import lol.sylvie.sswaystones.util.SkinCache;
 import lol.sylvie.sswaystones.util.WaystoneNames;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import lol.sylvie.sswaystones.util.WaystonePermissions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -44,6 +42,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -214,7 +213,7 @@ public final class WaystoneRecord {
     public boolean canPlayerEdit(ServerPlayer player) {
         return AccessMode.canEdit(this.getAccessSettings().isServerOwned(),
                 this.getOwnerUUID().equals(player.getUUID()),
-                Permissions.check(player, "sswaystones.manager", PermissionLevel.ADMINS));
+                WaystonePermissions.checkOrLevel(player, WaystonePermissions.MANAGER, PermissionLevel.ADMINS));
     }
 
     public int getXpCost(ServerPlayer player) {
@@ -239,14 +238,9 @@ public final class WaystoneRecord {
         if (icon != null && icon != Items.PLAYER_HEAD)
             return icon.getDefaultInstance();
 
-        // The owner's skin comes from Mojang. SkinCache looks it up off the server
-        // thread, so this never blocks
-        GameProfile profile = server != null
-                ? SkinCache.profileFor(server, this.getOwnerUUID(), this.getOwnerName())
-                : new GameProfile(this.getOwnerUUID(), this.getOwnerName());
-
         ItemStack head = Items.PLAYER_HEAD.getDefaultInstance();
-        head.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        head.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(this.getOwnerUUID()));
+        head.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.PROFILE, true));
         return head;
     }
 
@@ -325,7 +319,7 @@ public final class WaystoneRecord {
 
         public boolean canPlayerAccess(WaystoneRecord parent, ServerPlayer player) {
             if (ViewerUtil.mayAccessAll.contains(player.getUUID())
-                    && Permissions.check(player, "sswaystones.showall", PermissionLevel.ADMINS))
+                    && WaystonePermissions.checkOrLevel(player, WaystonePermissions.SHOW_ALL, PermissionLevel.ADMINS))
                 return true;
 
             PlayerData data = WaystoneStorage.getPlayerState(player);

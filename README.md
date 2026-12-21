@@ -101,7 +101,11 @@ On a public server, set `waystone_limit` (default `0`, unlimited). Every wayston
 
 ## Permissions
 
+Checked through Fabric's permission API, which LuckPerms 5.5.95 and newer answers. The node names below are what you set in LuckPerms (`lp user <name> permission set sswaystones.create.global false`); without a permissions mod the defaults apply.
+
 - `sswaystones.manager`: Allows the player to edit and steal *all* waystones. (requires op by default)
+- `sswaystones.manager.bypass_limit`: Lets the player place waystones past `waystone_limit`. (requires op by default)
+- `sswaystones.showall`: Gives access to `/sswaystones showall`. (requires op by default)
 - `sswaystones.command`: Gives access to the /sswaystones command. (requires op by default)
 - `sswaystones.create.place`: Allows the player to create waystones. (enabled by default)
 - `sswaystones.create.global`: Allows the player to create "global" waystones. (enabled by default)

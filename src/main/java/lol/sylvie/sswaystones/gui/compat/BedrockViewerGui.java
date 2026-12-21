@@ -23,7 +23,7 @@ import org.geysermc.cumulus.util.FormImage;
 import org.jetbrains.annotations.Nullable;
 
 public class BedrockViewerGui {
-    private static final String AVATAR_API = "https://api.tydiumcraft.net/v1/players/skin?uuid=%s&type=avatar";
+    private static final String AVATAR_API = "https://headshot.skin/portrait/%s";
 
     public static void openGui(ServerPlayer player, @Nullable WaystoneRecord waystone, Consumer<Form> sendForm) {
         SimpleForm form = BedrockViewerGui.getViewerForm(player, waystone, sendForm);

@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Minecraft 26.4.1.** `main` now targets 26.4.1 (loader 0.20.1, fabric-api 0.170.0+26.4.1, polymer 0.19.1+26.4.1, sgui 2.3.0+26.4, fabric-permissions-api 0.7.2, Loom 1.20, Gradle 9.9.4); 26.3 moved to its own `26.3` branch. 26.4 replaced the command API: raw Brigadier argument types and plain lambdas in `requires(...)` now fail when the command tree is built. Commands use Minecraft's `StringArgument`, and the permission checks go through `CommandPermissions.admin(node)` (Fabric's `PermissionPredicates.custom` around the same fabric-permissions-api check, so the permission nodes are unchanged). server-translations-api has no 26.4 build yet; 3.2.0+26.3 loads and works on 26.4.1. Server test: 14/14 on 26.4.1.
+- **Merged upstream 1.3.3 (26.4).** Permissions are now checked through Fabric's own permission API (upstream's `WaystonePermissions`) instead of the bundled `fabric-permissions-api`, which is no longer shipped in the jar. Node names are unchanged for LuckPerms (5.5.95 or newer on 26.4): `sswaystones:create/global` is read as `sswaystones.create.global`, and so on. Other permission mods need to support Fabric's permission API v1.
+- **Owner heads resolve on the client** (from upstream): the head icon carries only the owner's UUID, so the server never contacts Mojang for skins. The fork's skin cache is removed. Bedrock forms use `headshot.skin` for avatars.
+- **Minecraft 26.4.1.** `main` now targets 26.4.1 (loader 0.20.1, fabric-api 0.170.0+26.4.1, polymer 0.19.1+26.4.1, sgui 2.3.0+26.4, Loom 1.20, Gradle 9.9.4); 26.3 moved to its own `26.3` branch. 26.4 replaced the command API: raw Brigadier argument types and plain lambdas in `requires(...)` now fail when the command tree is built. Commands use Minecraft's `StringArgument`, and the permission checks go through `CommandPermissions.admin(node)` (Fabric's `PermissionPredicates.custom` around the same fabric-permissions-api check, so the permission nodes are unchanged). server-translations-api has no 26.4 build yet; 3.2.0+26.3 loads and works on 26.4.1. Server test: 14/14 on 26.4.1.
 
 ## 1.3.2+k33bz.10
 

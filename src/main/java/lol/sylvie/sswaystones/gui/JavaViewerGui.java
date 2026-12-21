@@ -14,7 +14,7 @@ import lol.sylvie.sswaystones.storage.PlayerData;
 import lol.sylvie.sswaystones.storage.WaystoneRecord;
 import lol.sylvie.sswaystones.storage.WaystoneStorage;
 import lol.sylvie.sswaystones.util.WaystoneColors;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import lol.sylvie.sswaystones.util.WaystonePermissions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -121,13 +121,14 @@ public class JavaViewerGui extends SimpleGui {
             return;
 
         if (waystone.canPlayerEdit(player)) {
-            if (Permissions.check(player, "sswaystones.manager", 4)
+            if (WaystonePermissions.checkOrLevel(player, WaystonePermissions.MANAGER, PermissionLevel.ADMINS)
                     && !waystone.getOwnerUUID().equals(player.getUUID())) {
                 this.setSlot(50, new GuiElementBuilder(Items.PLAYER_HEAD).setProfileSkinTexture(IconConstants.CHEST)
                         .setName(Component.translatable("gui.sswaystones.steal_waystone").withStyle(ChatFormatting.RED))
                         .setCallback((index, type, action, gui) -> {
                             // Rights are checked again on click, the menu may be stale
-                            if (!Permissions.check(player, "sswaystones.manager", 4))
+                            if (!WaystonePermissions.checkOrLevel(player, WaystonePermissions.MANAGER,
+                                    PermissionLevel.ADMINS))
                                 return;
                             waystone.setOwner(player);
                             this.updateMenu();
@@ -287,14 +288,14 @@ public class JavaViewerGui extends SimpleGui {
             int slot = 10;
 
             // Global
-            if (Permissions.check(player, "sswaystones.create.global", true)) {
+            if (WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_GLOBAL, PermissionLevel.ALL)) {
                 GuiElementBuilder globalToggle = new GuiElementBuilder(Items.PLAYER_HEAD)
                         .setProfileSkinTexture(IconConstants.GLOBE)
                         .setName(Component.translatable("gui.sswaystones.toggle_global")
                                 .withStyle(accessSettings.isGlobal() ? ChatFormatting.GREEN : ChatFormatting.RED));
 
                 globalToggle.setCallback((index, type, action, gui) -> {
-                    if (!mayToggle("sswaystones.create.global", true))
+                    if (!mayToggle(WaystonePermissions.CREATE_GLOBAL, true))
                         return;
                     accessSettings.setGlobal(!accessSettings.isGlobal());
                     this.updateMenu();
@@ -305,7 +306,8 @@ public class JavaViewerGui extends SimpleGui {
 
             // Team
             PlayerTeam team = player.getTeam();
-            if (team != null && Permissions.check(player, "sswaystones.create.team", true)) {
+            if (team != null
+                    && WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_TEAM, PermissionLevel.ALL)) {
                 String teamName = team.getName();
                 GuiElementBuilder teamToggle = new GuiElementBuilder(Items.PLAYER_HEAD)
                         .setProfileSkinTexture(IconConstants.SHIELD)
@@ -313,7 +315,7 @@ public class JavaViewerGui extends SimpleGui {
                                 .withStyle(accessSettings.hasTeam() ? ChatFormatting.GREEN : ChatFormatting.RED));
 
                 teamToggle.setCallback((index, type, action, gui) -> {
-                    if (!mayToggle("sswaystones.create.team", true))
+                    if (!mayToggle(WaystonePermissions.CREATE_TEAM, true))
                         return;
                     accessSettings.setTeam(accessSettings.hasTeam() ? "" : teamName);
                     this.updateMenu();
@@ -323,14 +325,14 @@ public class JavaViewerGui extends SimpleGui {
             }
 
             // Server-owned
-            if (Permissions.check(player, "sswaystones.create.server", PermissionLevel.ADMINS)) {
+            if (WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_SERVER, PermissionLevel.ADMINS)) {
                 GuiElementBuilder serverToggle = new GuiElementBuilder(Items.PLAYER_HEAD)
                         .setProfileSkinTexture(IconConstants.OBSERVER)
                         .setName(Component.translatable("gui.sswaystones.toggle_server")
                                 .withStyle(accessSettings.isServerOwned() ? ChatFormatting.GREEN : ChatFormatting.RED));
 
                 serverToggle.setCallback((index, type, action, gui) -> {
-                    if (!mayToggle("sswaystones.create.server", false))
+                    if (!mayToggle(WaystonePermissions.CREATE_SERVER, false))
                         return;
                     accessSettings.setServerOwned(!accessSettings.isServerOwned());
                     this.updateMenu();
@@ -370,10 +372,10 @@ public class JavaViewerGui extends SimpleGui {
         // The menu was built with the rights the player had when it opened. A click
         // re-checks them, so an admin
         // taking over the waystone or a revoked permission takes effect at once
-        private boolean mayToggle(String node, boolean defaultValue) {
-            boolean allowed = waystone.canPlayerEdit(player) && (defaultValue
-                    ? Permissions.check(player, node, true)
-                    : Permissions.check(player, node, PermissionLevel.ADMINS));
+        private boolean mayToggle(net.fabricmc.fabric.api.permission.v1.PermissionNode<Boolean> node,
+                boolean defaultValue) {
+            boolean allowed = waystone.canPlayerEdit(player) && WaystonePermissions.checkOrLevel(player, node,
+                    defaultValue ? PermissionLevel.ALL : PermissionLevel.ADMINS);
             if (!allowed)
                 this.close();
             return allowed;

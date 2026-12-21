@@ -42,8 +42,6 @@ dependencies {
 
 	compileOnly("org.geysermc.floodgate:api:${project.floodgate_version}")
 
-	include(implementation("me.lucko:fabric-permissions-api:${project.fabric_permissions_version}"))
-
 	// Unit tests for the helpers that don't need a game running
 	testImplementation platform('org.junit:junit-bom:5.11.3')
 	testImplementation 'org.junit.jupiter:junit-jupiter'

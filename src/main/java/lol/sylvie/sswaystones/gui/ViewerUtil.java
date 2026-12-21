@@ -9,7 +9,7 @@ import java.util.UUID;
 import lol.sylvie.sswaystones.Waystones;
 import lol.sylvie.sswaystones.gui.compat.FloodgateCompat;
 import lol.sylvie.sswaystones.storage.WaystoneRecord;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import lol.sylvie.sswaystones.util.WaystonePermissions;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,9 +22,10 @@ public class ViewerUtil {
 
     public static AccessMode.Permissions permissions(ServerPlayer player) {
         return new AccessMode.Permissions(
-                player.getTeam() != null && Permissions.check(player, "sswaystones.create.team", true),
-                Permissions.check(player, "sswaystones.create.global", true),
-                Permissions.check(player, "sswaystones.create.server", PermissionLevel.ADMINS));
+                player.getTeam() != null && WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_TEAM,
+                        PermissionLevel.ALL),
+                WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_GLOBAL, PermissionLevel.ALL),
+                WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_SERVER, PermissionLevel.ADMINS));
     }
 
     public static void openGui(ServerPlayer player, @Nullable WaystoneRecord record) {
