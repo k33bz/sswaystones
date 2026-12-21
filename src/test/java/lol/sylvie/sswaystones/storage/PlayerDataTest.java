@@ -22,7 +22,8 @@ class PlayerDataTest {
 
     @Test
     void forgetRevokesAfterARepeatedDiscover() {
-        // Placing a waystone discovers it on creation and again on the first right-click
+        // Placing a waystone discovers it on creation and again on the first
+        // right-click
         PlayerData data = new PlayerData();
         data.discover("A");
         data.discover("A");

@@ -4,7 +4,6 @@
 */
 package lol.sylvie.sswaystones.storage;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -18,9 +17,8 @@ import lol.sylvie.sswaystones.gui.AccessIcons;
 import lol.sylvie.sswaystones.gui.AccessMode;
 import lol.sylvie.sswaystones.gui.ViewerUtil;
 import lol.sylvie.sswaystones.util.HashUtil;
-import lol.sylvie.sswaystones.util.SkinCache;
 import lol.sylvie.sswaystones.util.WaystoneNames;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import lol.sylvie.sswaystones.util.WaystonePermissions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -44,6 +42,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -93,8 +92,8 @@ public final class WaystoneRecord {
 
     // Landing spots beside the waystone, checked in this order
     private static final List<Vec3i> LANDING_CHECKS = List.of(new Vec3i(-1, -1, 0), new Vec3i(1, -1, 0),
-            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1),
-            new Vec3i(1, -1, -1), new Vec3i(-1, -1, 1));
+            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1), new Vec3i(1, -1, -1),
+            new Vec3i(-1, -1, 1));
 
     public void handleTeleport(ServerPlayer player) {
         Level world = player.level();
@@ -109,8 +108,10 @@ public final class WaystoneRecord {
 
         Configuration.Instance config = Waystones.configuration.getInstance();
 
-        // The viewer may have been open for a while, so everything the viewer checked when it opened is checked
-        // again at click time: combat, whether this waystone still exists, and whether the player may still use it
+        // The viewer may have been open for a while, so everything the viewer checked
+        // when it opened is checked
+        // again at click time: combat, whether this waystone still exists, and whether
+        // the player may still use it
         if (Waystones.isInCombat(player)) {
             player.sendOverlayMessage(
                     Component.translatable("error.sswaystones.combat_cooldown").withStyle(ChatFormatting.RED));
@@ -149,9 +150,12 @@ public final class WaystoneRecord {
             return;
         }
 
-        // Teleporting never breaks or places blocks. Paranoid teleport used to break the block above the waystone
-        // with drops and build a cobblestone floor, which ignored claims and let anyone empty a chest stacked on
-        // someone else's waystone. Now, with paranoid teleport on, a waystone with nowhere safe to stand is refused
+        // Teleporting never breaks or places blocks. Paranoid teleport used to break
+        // the block above the waystone
+        // with drops and build a cobblestone floor, which ignored claims and let anyone
+        // empty a chest stacked on
+        // someone else's waystone. Now, with paranoid teleport on, a waystone with
+        // nowhere safe to stand is refused
         BlockPos target = findLanding(targetWorld, waystonePos);
         if (target == null) {
             if (config.safeTeleport) {
@@ -184,7 +188,8 @@ public final class WaystoneRecord {
                 center.y() + 1f, center.z(), 16, 0.5d, 0.5d, 0.5d, 0.1d);
     }
 
-    // First spot beside the waystone with solid ground and two clear blocks above it, or null if there is none
+    // First spot beside the waystone with solid ground and two clear blocks above
+    // it, or null if there is none
     @Nullable
     private static BlockPos findLanding(ServerLevel level, BlockPos waystonePos) {
         for (Vec3i check : LANDING_CHECKS) {
@@ -208,7 +213,7 @@ public final class WaystoneRecord {
     public boolean canPlayerEdit(ServerPlayer player) {
         return AccessMode.canEdit(this.getAccessSettings().isServerOwned(),
                 this.getOwnerUUID().equals(player.getUUID()),
-                Permissions.check(player, "sswaystones.manager", PermissionLevel.ADMINS));
+                WaystonePermissions.checkOrLevel(player, WaystonePermissions.MANAGER, PermissionLevel.ADMINS));
     }
 
     public int getXpCost(ServerPlayer player) {
@@ -233,13 +238,9 @@ public final class WaystoneRecord {
         if (icon != null && icon != Items.PLAYER_HEAD)
             return icon.getDefaultInstance();
 
-        // The owner's skin comes from Mojang. SkinCache looks it up off the server thread, so this never blocks
-        GameProfile profile = server != null
-                ? SkinCache.profileFor(server, this.getOwnerUUID(), this.getOwnerName())
-                : new GameProfile(this.getOwnerUUID(), this.getOwnerName());
-
         ItemStack head = Items.PLAYER_HEAD.getDefaultInstance();
-        head.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        head.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(this.getOwnerUUID()));
+        head.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.PROFILE, true));
         return head;
     }
 
@@ -261,7 +262,8 @@ public final class WaystoneRecord {
         return waystoneName;
     }
 
-    // Every name passes through here, from the anvil, dialog, Bedrock form, command and old saves alike
+    // Every name passes through here, from the anvil, dialog, Bedrock form, command
+    // and old saves alike
     public void setWaystoneName(String waystoneName) {
         this.waystoneName = WaystoneNames.sanitize(waystoneName);
     }
@@ -317,7 +319,7 @@ public final class WaystoneRecord {
 
         public boolean canPlayerAccess(WaystoneRecord parent, ServerPlayer player) {
             if (ViewerUtil.mayAccessAll.contains(player.getUUID())
-                    && Permissions.check(player, "sswaystones.showall", PermissionLevel.ADMINS))
+                    && WaystonePermissions.checkOrLevel(player, WaystonePermissions.SHOW_ALL, PermissionLevel.ADMINS))
                 return true;
 
             PlayerData data = WaystoneStorage.getPlayerState(player);
