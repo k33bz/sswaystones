@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2+k33bz.12 — One waystone per village with Lithostitched; Terralith and Towns and Towers villages
+
+- **One waystone per village now holds when Lithostitched is installed.** Lithostitched (a library Terralith and other worldgen mods need) replaces the game's village assembler with its own, so this mod's one-per-village rule never ran on such servers and a village could hold two or three shrines. The shrine is now registered through Lithostitched's own per-structure limit when that mod is present; without it the existing rule applies as before. A village still gets a shrine by chance, so the result is none or one.
+- **Villages from Towns and Towers and Terralith can get a shrine.** Until now only the five vanilla village types did. The shrine is added to every Towns and Towers dead-end pool and to Terralith's fortified and desert villages, in the style closest to the village (desert, snowy, taiga, savanna or plains). These use dead-end copies of the shrine, so one never grows vanilla streets out of a modded village.
+- Only newly generated villages change.
+- Checked on Minecraft 26.1.2 with Lithostitched 1.7.13, Terralith 2.6.2 and Towns and Towers 1.13.11: of 43 naturally generated villages 26 held one shrine and 17 none, and placed Terralith and Towns and Towers villages generated with shrines. Unit tested (`VillagePoolsTest`).
+
 ## 1.3.2+k33bz.11
 
 - **Far fewer waystones in villages.** The village waystone piece was added to each village's street-end pool with weight 4, against four vanilla end caps at weight 1, so about half of all dead-end streets ended in a waystone and one village could hold many. The weight is now 1. Only newly generated villages change.
