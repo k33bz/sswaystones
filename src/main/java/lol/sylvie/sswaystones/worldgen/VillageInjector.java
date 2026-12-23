@@ -39,8 +39,11 @@ public class VillageInjector {
         if (pool == null)
             return;
 
-        SinglePoolElement piece = SinglePoolElement.single(structureId, processorList)
-                .apply(StructureTemplatePool.Projection.RIGID);
+        // Capped at one per village: by JigsawPlacerMixin in the vanilla assembler, and
+        // by the
+        // element's own limit when Lithostitched has replaced that assembler.
+        StructurePoolElement piece = LimitedElements.onePerStructure(
+                SinglePoolElement.single(structureId, processorList).apply(StructureTemplatePool.Projection.RIGID));
 
         for (int i = 0; i < weight; i++) {
             ((StructureTemplatePoolAccessor) pool).getTemplates().add(piece);
@@ -73,5 +76,20 @@ public class VillageInjector {
         addTownCenter(templatePoolRegistry, processorListRegistry, savannaPool, "savanna");
         addTownCenter(templatePoolRegistry, processorListRegistry, snowyPool, "snowy");
         addTownCenter(templatePoolRegistry, processorListRegistry, taigaPool, "taiga");
+
+        // Villages of other mods (Towns and Towers, Terralith): whichever of their
+        // dead-end pools exist.
+        int others = 0;
+        for (Identifier poolId : List.copyOf(templatePoolRegistry.keySet())) {
+            String shrine = VillagePools.shrineFor(poolId.getNamespace(), poolId.getPath());
+            if (shrine != null) {
+                addBuildingToPool(templatePoolRegistry, processorListRegistry, poolId, Waystones.id(shrine).toString(),
+                        VillagePools.weightFor(poolId.getNamespace()));
+                others++;
+            }
+        }
+        if (others > 0) {
+            Waystones.LOGGER.info("Waystone shrine added to {} village pools of other mods", others);
+        }
     }
 }
