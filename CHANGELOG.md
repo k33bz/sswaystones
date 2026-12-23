@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2+k33bz.11
+
+- **Far fewer waystones in villages.** The village waystone piece was added to each village's street-end pool with weight 4, against four vanilla end caps at weight 1, so about half of all dead-end streets ended in a waystone and one village could hold many. The weight is now 1. Only newly generated villages change.
+
 ## Unreleased
 
 - **Merged upstream 1.3.3 (26.4).** Permissions are now checked through Fabric's own permission API (upstream's `WaystonePermissions`) instead of the bundled `fabric-permissions-api`, which is no longer shipped in the jar. Node names are unchanged for LuckPerms (5.5.95 or newer on 26.4): `sswaystones:create/global` is read as `sswaystones.create.global`, and so on. Other permission mods need to support Fabric's permission API v1.
