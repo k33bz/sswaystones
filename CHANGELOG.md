@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2+k33bz.11
+
+- **Far fewer waystones in villages.** The village waystone piece was added to each village's street-end pool with weight 4, against four vanilla end caps at weight 1, so about half of all dead-end streets ended in a waystone and one village could hold many. The weight is now 1. Only newly generated villages change.
+
 ## 1.3.2+k33bz.10
 
 Security fixes from a review of the fork. Same fixes on `main` (26.3), `26.2` and `26.1`.
