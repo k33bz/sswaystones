@@ -55,7 +55,7 @@ public class VillageInjector {
     private static void addTownCenter(Registry<StructureTemplatePool> templatePoolRegistry,
             Registry<StructureProcessorList> processorListRegistry, Identifier pool, String biome) {
         addBuildingToPool(templatePoolRegistry, processorListRegistry, pool,
-                Waystones.id("village/" + biome + "/waystone").toString(), 4);
+                Waystones.id("village/" + biome + "/waystone").toString(), 1);
     }
 
     public static void inject(MinecraftServer server) {
