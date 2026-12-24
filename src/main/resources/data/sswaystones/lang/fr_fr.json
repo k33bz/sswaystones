@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "Remplace l'œil de l'Ender au-dessus de chaque pierre de passage par son icône.",
   "config.sswaystones.random_name_language": "Langue des noms de pierres de passage générés aléatoirement, en code de langue. (en_us par défaut)",
   "config.sswaystones.village_structures": "Ajoute des structures de pierres de passage dans les villages (appliqué au redémarrage)",
+  "config.sswaystones.public_landmarks": "Les pierres de passage des lieux générés (tours, sanctuaires en pleine nature) appartiennent au serveur et s'ouvrent à tous dès qu'un joueur les a trouvées. Si désactivé, le premier joueur à en utiliser une en devient propriétaire, comme pour un sanctuaire de village",
   "config.sswaystones.settings_ui": "Interface ouverte par le bouton « Paramètres d'accès » sur Java : 'sgui' (menu de coffre, par défaut) ou 'dialog' (dialogue natif avec nom et options).",
   "config.sswaystones.access_mode_icons": "Affiche une tête de globe sur les pierres de passage globales et du serveur, à la place de l'icône choisie par le propriétaire. Purement visuel ; l'icône du propriétaire revient si la pierre redevient privée ou d'équipe."
 }

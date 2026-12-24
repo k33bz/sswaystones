@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "Cambia el ojo de Ender sobre cada piedra de viaje por su icono.",
   "config.sswaystones.random_name_language": "Idioma de los nombres aleatorios de las piedras de viaje, como código de idioma. (en_us por defecto)",
   "config.sswaystones.village_structures": "Añade estructuras de piedras de viaje en las aldeas (se aplica al reiniciar)",
+  "config.sswaystones.public_landmarks": "Las piedras de viaje de los lugares generados (torres, santuarios en la naturaleza) pertenecen al servidor y quedan abiertas a todos cuando un jugador las encuentra. Si se desactiva, el primer jugador que use una se queda con ella, como en un santuario de aldea",
   "config.sswaystones.settings_ui": "Qué interfaz abre el botón «Ajustes de acceso» en Java: 'sgui' (menú de cofre, por defecto) o 'dialog' (diálogo nativo con nombre y opciones).",
   "config.sswaystones.access_mode_icons": "Muestra una cabeza con un globo en las piedras de viaje globales y del servidor, en lugar del icono elegido por el dueño. Solo es visual; el icono del dueño vuelve si la piedra pasa a ser privada o de equipo."
 }

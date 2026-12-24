@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.2+k33bz.15 — Waystones in the wild
+
+Waystones now generate outside villages, in new chunks. The same structures are on every Minecraft line.
+
+- **Twelve kinds of landmark, sixteen structures**: wayside shrines in five local styles, stone circles, wizard towers of three to five storeys with loot (and ruined ones), lighthouses on beaches, a mud-brick landing on stilts in mangrove swamps, a resin shrine in the pale garden, a red sandstone arch in the badlands, a prismarine shrine on a sea stack, a tuff cairn on peaks, an outpost in the Nether and an obelisk in the End. All twelve waystone styles are now used by worldgen; before, ten of them never generated.
+- **A landmark's waystone belongs to the server.** It has no owner until a player uses it. It then becomes a server-owned waystone named after the place ("Eventide Tower"), with an icon for its kind: everyone can travel to it, only `sswaystones.create.server` can break or edit it, and it counts toward nobody's limit. An unfound one cannot be mined away either. Finding one needs no permission. Village shrines are unchanged: the first player to use one owns it. `public_landmarks: false` makes landmarks work the same way.
+- **The structures are a built-in data pack, on by default**, also on a world made with an older version (the server logs "Found new data pack sswaystones:wild_waystones, loading it automatically"). `/datapack disable "sswaystones:wild_waystones"` and a restart turn them off.
+- **The Nether outpost has a spire.** The Nether gives a structure no surface to stand on, so the outpost is placed at lava level, where 57 of 100 sampled spots were open. The spire reaches up through the caverns above with a door every eight blocks and a ladder down to the waystone; 93 of 100 spots were open somewhere along it.
+- **Data packs can mark their own landmarks** with `landmark:"<name>"` on the waystone's block entity in a template.
+- `/waystonesettings testuse` (admin): the same as right-clicking the waystone block the caller stands in or on, for the test harness.
+- `scripts/build_structures.py` writes every template and worldgen file of the pack, checks each block state against a Minecraft block report, and `--check` fails when the committed pack is out of date. The pack holds only file kinds whose format is the same on all four Minecraft lines: Minecraft 26.4 changed the format of loot tables and of processor rules, and a pack with a file the game cannot parse stops the server from starting. So the tower chests use the vanilla stronghold library loot, and the cracked bricks are part of the templates.
+- The server test covers the pack (42 checks, from 23): it is enabled by default and matches what the script writes, all 23 templates place with their waystone marked, and each of the 16 structures assembles from its pools with exactly one waystone.
+
+Checked by hand on Minecraft 26.1.2 in a default world: all sixteen structures are found by `/locate`, generate with one waystone, and sit on the terrain (the sea stack three blocks clear of the water, the mangrove landing at the water line).
+
 ## 1.3.2+k33bz.14 — Placement, access settings, names, config, release pipeline
 
 The rest of the fixes from the second review. The same fixes are on every Minecraft line.
