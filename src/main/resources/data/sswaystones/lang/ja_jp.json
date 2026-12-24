@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "各ウェイストーンの上のエンダーアイをそのアイコンに置き換えます。",
   "config.sswaystones.random_name_language": "ランダム生成されるウェイストーン名の言語コード。（デフォルトは en_us）",
   "config.sswaystones.village_structures": "村の中にウェイストーンの構造物を追加します（再起動後に適用）",
+  "config.sswaystones.public_landmarks": "生成されたランドマーク（塔や野外の祠）のウェイストーンはサーバーの所有となり、プレイヤーが見つけると全員が利用できます。オフにすると、村の祠と同じく最初に使ったプレイヤーのものになります",
   "config.sswaystones.settings_ui": "Java 版の「アクセス設定」ボタンで開く UI：'sgui'（チェストメニュー、デフォルト）または 'dialog'（名前とスイッチ付きのネイティブ設定ダイアログ）。",
   "config.sswaystones.access_mode_icons": "グローバルおよびサーバー所有のウェイストーンに、所有者が選んだアイコンの代わりに地球儀の頭を表示します。見た目のみの変更で、プライベートかチームに戻すと所有者のアイコンに戻ります。"
 }

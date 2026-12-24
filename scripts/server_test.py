@@ -18,6 +18,9 @@ What it covers:
   data      no recipe, loot table, advancement or tag of any pack failed to load, and the
             built-in remove_waystone_recipes pack is offered
   village   a whole plains village generates through the injected pools (JigsawPlacerMixin)
+  wild      the wild_waystones pack is on without anyone asking; every template of it places with
+            its landmark waystone, marked for the mod; every structure assembles from its pools
+            and holds exactly one waystone (the tower is three to five pieces stacked by jigsaw)
 
 Which Minecraft: the newest stable release of this line (minecraft_version 26.1 tests 26.1.2,
 the patch servers actually run). Writes build/server-test/versions.json for the README badges
@@ -40,6 +43,8 @@ import time
 import urllib.parse
 import urllib.request
 import zipfile
+
+import build_structures  # the designs of the wild_waystones pack: what this test expects to find
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {"User-Agent": "k33bz/sswaystones server-test (github actions)"}
@@ -310,6 +315,63 @@ def run(s, results, p):
     # data: the built-in pack that removes the recipes is on offer (it was silently never registered)
     ok, line = answer(s, "datapack list available", r"remove_waystone_recipes", r"Unknown|Incorrect", timeout=10)
     check("data: remove_waystone_recipes pack is offered", ok, line[-160:])
+
+    wild(s, check)
+
+
+BAD_PLACE = r"[Ff]ailed|not found|not loaded|Unknown|Invalid|Incorrect|error"
+NO_FILL = r"No blocks were filled|Unknown|Incorrect|not loaded|outside"
+
+
+def wild(s, check):
+    ok, line = answer(s, "datapack list enabled", r"wild_waystones", r"Unknown|Incorrect", timeout=10)
+    check("wild: the wild_waystones pack is enabled by default", ok, line[-160:])
+
+    # the jar under test carries the committed pack; the checks below read the designs
+    stale = build_structures.stale_files(build_structures.build_files()[0])
+    check("wild: the committed pack is what scripts/build_structures.py writes", not stale, ", ".join(stale[:3]))
+
+    for area in ("0 -320 255 -193", "0 -160 287 -33"):
+        s.send(f"forceload add {area}")
+    time.sleep(3)
+
+    # templates: a grid of 40-block cells. The waystone is where the design put it and carries
+    # the landmark marker the mod reads when a player first uses it.
+    templates, _ = build_structures.build_templates()
+    bad = []
+    for i, (name, t) in enumerate(sorted(templates.items())):
+        x, y, z = 8 + 40 * (i % 6), -60, -312 + 40 * (i // 6)
+        ok, line = answer(s, f"place template sswaystones:{name} {x} {y} {z}", r"Loaded template|[Pp]laced", BAD_PLACE)
+        if not ok:
+            bad.append(f"{name}: {line[-80:]}")
+            continue
+        for (dx, dy, dz), kind in build_structures.landmarks(t):
+            at = f"{x + dx} {y + dy} {z + dz}"
+            if not s.test(f"execute if block {at} #sswaystones:waystones"):
+                bad.append(f"{name}: no waystone at {at}")
+                continue
+            ok, line = answer(s, f"data get block {at} landmark", f'block data: "{kind}"',
+                              r"Found no elements|not a block entity|Unknown|Incorrect")
+            if not ok:
+                bad.append(f"{name}: waystone at {at} is not marked {kind}: {line[-60:]}")
+    check(f"wild: all {len(templates)} templates place, landmark waystones marked", not bad, "; ".join(bad[:3]))
+
+    # structures: each one generates through its start pool. A waystone is one block of a
+    # tag, so `fill ... replace` counts them: exactly one per structure, wherever the pieces
+    # and the random rotation put it. Heights: the surface, the Nether's 32, the sea stack's 40.
+    for i, name in enumerate(sorted(build_structures.STRUCTURES)):
+        x, z = 16 + 48 * (i % 6), -144 + 48 * (i // 6)
+        ok, line = answer(s, f"place structure sswaystones:{name} {x} -60 {z}", r"[Gg]enerated|[Pp]laced",
+                          BAD_PLACE, timeout=60)
+        count = 0
+        for y0, y1 in ((-64, -40), (-39, -15), (25, 49), (50, 74)):
+            box = f"{x - 12} {y0} {z - 12} {x + 12} {y1} {z + 12}"
+            found, reply = answer(s, f"fill {box} minecraft:glass replace #sswaystones:waystones",
+                                  r"Successfully filled \d+", NO_FILL)
+            if found:
+                count += int(re.search(r"filled (\d+)", reply).group(1))
+        check(f"wild: {name} generates with its waystone", ok and count == 1,
+              line[-120:] if not ok else ("" if count == 1 else f"{count} waystones in it, wanted 1"))
 
 
 def main():

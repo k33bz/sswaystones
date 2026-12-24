@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 14,
+    "salt": 73914210
+  },
+  "structures": [
+    {
+      "structure": "sswaystones:ocean_rock",
+      "weight": 1
+    }
+  ]
+}

@@ -29,6 +29,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.TeamColor;
@@ -45,9 +47,29 @@ public class WaystoneBlockEntity extends BlockEntity {
 
     public WaystoneRecord waystone;
     private String hash; // of this position, worked out once
+    // Set by a structure template: the kind of landmark this waystone
+    // generated in (see Landmarks). Empty for every other waystone
+    private String landmark = "";
 
     public WaystoneBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WAYSTONE_BLOCK_ENTITY, pos, state);
+    }
+
+    public String getLandmark() {
+        return landmark;
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.landmark = input.getStringOr("landmark", "");
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.landmark.isEmpty())
+            output.putString("landmark", this.landmark);
     }
 
     public static void tick(Level world, WaystoneBlockEntity waystoneEntity) {
