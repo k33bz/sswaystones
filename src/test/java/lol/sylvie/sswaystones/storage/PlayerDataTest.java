@@ -28,7 +28,7 @@ class PlayerDataTest {
         data.discover("A");
         data.discover("A");
         data.forget("A");
-        assertFalse(data.getDiscoveredWaystones().contains("A"));
+        assertFalse(data.hasDiscovered("A"));
     }
 
     @Test

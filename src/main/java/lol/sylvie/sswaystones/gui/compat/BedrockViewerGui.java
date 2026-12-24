@@ -64,6 +64,10 @@ public class BedrockViewerGui {
         builder.button("Forget Waystones", FormImage.Type.PATH, "textures/ui/icon_trash.png");
 
         builder.validResultHandler(response -> onServerThread(player, () -> {
+            // A form can be answered long after it was sent, from anywhere
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                return;
+
             int selectedIndex = response.clickedButtonId();
             if (selectedIndex < accessible.size()) {
                 WaystoneRecord selectedWaystone = accessible.get(selectedIndex);
@@ -90,9 +94,9 @@ public class BedrockViewerGui {
         SimpleForm.Builder builder = SimpleForm.builder().title("Forget Waystone");
         WaystoneStorage storage = WaystoneStorage.getServerState(player.level().getServer());
         PlayerData data = WaystoneStorage.getPlayerState(player);
-        List<WaystoneRecord> forgettable = storage.getAccessibleWaystones(player, waystone).stream()
-                .filter(record -> record != waystone && !record.getAccessSettings().isEffectivelyGlobal()
-                        && data.discoveredWaystones.contains(record.getHash()))
+        List<WaystoneRecord> forgettable = storage
+                .getAccessibleWaystones(player, waystone).stream().filter(record -> record != waystone
+                        && !record.getAccessSettings().isEffectivelyGlobal() && data.hasDiscovered(record.getHash()))
                 .toList();
 
         for (WaystoneRecord record : forgettable) {
@@ -102,6 +106,9 @@ public class BedrockViewerGui {
         builder.button("Back", FormImage.Type.PATH, "textures/ui/cancel.png");
 
         builder.validResultHandler(response -> onServerThread(player, () -> {
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                return;
+
             int selectedIndex = response.clickedButtonId();
             if (selectedIndex < forgettable.size()) {
                 WaystoneRecord selectedWaystone = forgettable.get(selectedIndex);
@@ -139,9 +146,9 @@ public class BedrockViewerGui {
             if (name == null)
                 return;
 
-            // The form may have been open a while; an admin could have taken the waystone
-            // over since
-            if (!waystone.canPlayerEdit(player))
+            // The form may have been open a while; an admin could have taken
+            // the waystone over since, or the player may have walked off
+            if (!waystone.canPlayerEdit(player) || !ViewerUtil.mayUseViewer(player, waystone))
                 return;
 
             // 0 = name, 1 = access, 2 = hide name

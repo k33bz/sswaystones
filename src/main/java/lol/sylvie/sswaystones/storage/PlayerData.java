@@ -11,16 +11,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 public class PlayerData {
-    public ArrayList<String> discoveredWaystones;
+    // A set, in discovery order: the viewer asks "has this player found it?"
+    // once per waystone on the server every time it opens, and saves written
+    // before 1.3.2+k33bz.10 can hold the same hash twice
+    private final LinkedHashSet<String> discoveredWaystones;
 
     public PlayerData() {
-        this(new ArrayList<>());
+        this(List.of());
     }
 
-    // Saves written before 1.3.2+k33bz.10 can hold the same hash twice, so
-    // duplicates are dropped on load
     public PlayerData(List<String> discoveredWaystones) {
-        this.discoveredWaystones = new ArrayList<>(new LinkedHashSet<>(discoveredWaystones));
+        this.discoveredWaystones = new LinkedHashSet<>(discoveredWaystones);
     }
 
     // Each waystone is listed once. Placing a waystone used to add it twice (once
@@ -28,17 +29,21 @@ public class PlayerData {
     // first right-click), and forgetting removed only one copy, so a forgotten
     // waystone stayed usable
     public void discover(String hash) {
-        if (!discoveredWaystones.contains(hash))
-            discoveredWaystones.add(hash);
+        if (discoveredWaystones.add(hash))
+            StorageChanges.mark();
     }
 
-    // Removes every copy, in case an old save still has duplicates
     public void forget(String hash) {
-        discoveredWaystones.removeIf(hash::equals);
+        if (discoveredWaystones.remove(hash))
+            StorageChanges.mark();
+    }
+
+    public boolean hasDiscovered(String hash) {
+        return discoveredWaystones.contains(hash);
     }
 
     public List<String> getDiscoveredWaystones() {
-        return discoveredWaystones;
+        return new ArrayList<>(discoveredWaystones);
     }
 
     public static final Codec<PlayerData> CODEC = RecordCodecBuilder.create(instance -> instance

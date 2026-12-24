@@ -7,6 +7,7 @@ package lol.sylvie.sswaystones.util;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import lol.sylvie.sswaystones.storage.WaystoneRecord;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -18,11 +19,7 @@ public class HashUtil {
     }
 
     public static String bytesToHex(byte[] data) {
-        StringBuilder builder = new StringBuilder();
-        for (byte b : data) {
-            builder.append(String.format("%02X", b));
-        }
-        return builder.toString();
+        return HexFormat.of().withUpperCase().formatHex(data);
     }
 
     public static String getHash(BlockPos pos, ResourceKey<Level> world) {
