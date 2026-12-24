@@ -15,7 +15,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.lang.reflect.Field;
 import java.util.*;
 import lol.sylvie.sswaystones.Waystones;
-import lol.sylvie.sswaystones.block.ModBlocks;
+import lol.sylvie.sswaystones.block.WaystoneBlock;
 import lol.sylvie.sswaystones.config.Configuration;
 import lol.sylvie.sswaystones.config.Description;
 import lol.sylvie.sswaystones.gui.AccessMode;
@@ -81,7 +81,7 @@ public class WaystonesCommand {
 
                     // Remove it in the world
                     ServerLevel world = record.getWorld(server);
-                    if (world != null && world.getBlockState(record.getPos()).is(ModBlocks.WAYSTONE)) {
+                    if (world != null && world.getBlockState(record.getPos()).getBlock() instanceof WaystoneBlock) {
                         world.destroyBlock(record.getPos(), true);
                     }
 
@@ -325,19 +325,24 @@ public class WaystonesCommand {
         AccessMode.Permissions perms = ViewerUtil.permissions(player);
 
         if (args.accessMode().isPresent()) {
-            AccessMode mode = args.accessMode().get();
-            // Leaving server-owned needs the same permission as setting it
-            boolean leavingServer = beforeServer && mode != AccessMode.SERVER;
-            if (mode.isAllowed(perms) && (!leavingServer || perms.server())) {
-                newGlobal = mode.global();
-                newServer = mode.serverOwned();
-                newTeam = mode.team(player.getTeam() != null ? player.getTeam().getName() : "");
+            AccessMode.Change change = AccessMode.resolve(args.accessMode().get(),
+                    AccessMode.fromSettings(beforeServer, beforeGlobal, access.hasTeam()), perms,
+                    player.getTeam() != null ? player.getTeam().getName() : "");
+            if (change != null) {
+                newGlobal = change.global();
+                newServer = change.serverOwned();
+                newTeam = change.team();
             }
         } else {
             if (args.global().isPresent() && perms.global())
                 newGlobal = args.global().get();
-            if (args.team().isPresent() && perms.team())
-                newTeam = args.team().get() ? player.getTeam().getName() : "";
+            // Turning team access off needs no team of one's own
+            if (args.team().isPresent()) {
+                if (!args.team().get())
+                    newTeam = "";
+                else if (perms.team())
+                    newTeam = player.getTeam().getName();
+            }
             if (args.server().isPresent() && perms.server())
                 newServer = args.server().get();
         }

@@ -39,7 +39,7 @@ public class Waystones implements ModInitializer {
         configuration = new Configuration(MOD_ID + ".json");
         configuration.load();
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> configuration.save()));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> configuration.saveOnShutdown()));
 
         LOGGER.info("{} is made with <3 by sylvie", MOD_ID);
         ModBlocks.initialize();
