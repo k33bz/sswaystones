@@ -92,7 +92,10 @@ public class JavaViewerGui extends SimpleGui {
                             storage.waystones.containsKey(record.getHash())))
                         new ConfirmDeleteGui(waystone, record, player).open();
                 } else {
-                    record.handleTeleport(player);
+                    // onTick closes a stale menu, but a click can arrive in the
+                    // same tick as the move away
+                    if (ViewerUtil.mayUseViewer(player, waystone))
+                        record.handleTeleport(player);
                     gui.close();
                 }
             });
@@ -177,6 +180,15 @@ public class JavaViewerGui extends SimpleGui {
         }
     }
 
+    // Closes once the player has left the waystone or put the Portable Waystone
+    // away (ViewerUtil.mayUseViewer)
+    @Override
+    public void onTick() {
+        super.onTick();
+        if (!ViewerUtil.mayUseViewer(player, waystone))
+            this.close();
+    }
+
     public void previousPage() {
         pageIndex = WaystoneViewerLogic.previousPage(pageIndex, maxPages);
         this.updateMenu();
@@ -210,6 +222,13 @@ public class JavaViewerGui extends SimpleGui {
                     }));
 
             this.setTitle(Component.translatable("gui.sswaystones.change_name_title"));
+        }
+
+        @Override
+        public void onTick() {
+            super.onTick();
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                this.close();
         }
 
         @Override
@@ -251,6 +270,13 @@ public class JavaViewerGui extends SimpleGui {
                 }
             }
             return super.onAnyClick(index, type, action);
+        }
+
+        @Override
+        public void onTick() {
+            super.onTick();
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                this.close();
         }
 
         @Override
@@ -379,6 +405,13 @@ public class JavaViewerGui extends SimpleGui {
         }
 
         @Override
+        public void onTick() {
+            super.onTick();
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                this.close();
+        }
+
+        @Override
         public void close() {
             super.close();
             ViewerUtil.openJavaGui(player, waystone);
@@ -418,6 +451,13 @@ public class JavaViewerGui extends SimpleGui {
                             .setCallback((index, type, action, gui) -> {
                                 gui.close();
                             }));
+        }
+
+        @Override
+        public void onTick() {
+            super.onTick();
+            if (!ViewerUtil.mayUseViewer(player, waystone))
+                this.close();
         }
 
         @Override
