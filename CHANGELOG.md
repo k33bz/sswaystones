@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.2+k33bz.13 — Stale viewers, viewer cost, creative break, saving
+
+Fixes from a second review of the fork. The same fixes are on every Minecraft line.
+
+- **A viewer left open no longer works from anywhere.** The waystone menu stayed usable after you walked away from the waystone, so one click at a waystone was a teleport to keep for later, with no Portable Waystone. The menu and its settings screens now close when you leave the waystone or put the Portable Waystone away, a click is checked again when it arrives, and a Bedrock form answered away from the waystone is ignored. Managers (`sswaystones.manager`) are exempt, so `testopen` and remote `apply` still work.
+- **Opening the viewer is cheap and rate limited.** Every open worked out the hash of every waystone on the server (a SHA-256 and 33 string formats each) and searched the player's whole discovered list once per waystone, and nothing limited how often a client could ask. A client spamming right-click could stall a server that had many waystones. Hashes are now worked out once, the discovered list is a set, and right-clicking a waystone or using a Portable Waystone opens the viewer at most once every 5 ticks per player.
+- **Creative-mode players can no longer break server-owned waystones.** The protection only stopped the survival mining animation, which creative mode never asks for. Breaking a server-owned waystone now needs `sswaystones.create.server` in every game mode.
+- **Edits are saved when they are made.** Waystone data was marked for saving whenever it was read, not when it changed. An edit made just after an autosave was lost if nothing touched a waystone again before the server stopped, and the file was rewritten at every autosave whether or not anything had changed. Changes now mark the data themselves.
+- **A copy of the waystone file is kept.** Minecraft replaces a saved-data file it cannot read, for example after the server was killed in the middle of a save, with an empty one. Ownership is stored nowhere else, so every waystone became ownerless and went to whoever clicked it first. Each start that loads waystone data now copies the file to `waystones.dat.bak` beside it, and a start that loads nothing while that copy exists logs an error saying where the copy is.
+- A scoreboard team with an empty name can no longer match waystones that have no team.
+
 ## 1.3.2+k33bz.12 — One waystone per village with Lithostitched; Terralith and Towns and Towers villages
 
 - **One waystone per village now holds when Lithostitched is installed.** Lithostitched (a library Terralith and other worldgen mods need) replaces the game's village assembler with its own, so this mod's one-per-village rule never ran on such servers and a village could hold two or three shrines. The shrine is now registered through Lithostitched's own per-structure limit when that mod is present; without it the existing rule applies as before. A village still gets a shrine by chance, so the result is none or one.
