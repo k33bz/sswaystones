@@ -1,0 +1,34 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 12,
+    "salt": 73914201,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "sswaystones:wayside_shrine_plains",
+      "weight": 1
+    },
+    {
+      "structure": "sswaystones:wayside_shrine_desert",
+      "weight": 1
+    },
+    {
+      "structure": "sswaystones:wayside_shrine_savanna",
+      "weight": 1
+    },
+    {
+      "structure": "sswaystones:wayside_shrine_snowy",
+      "weight": 1
+    },
+    {
+      "structure": "sswaystones:wayside_shrine_taiga",
+      "weight": 1
+    }
+  ]
+}
