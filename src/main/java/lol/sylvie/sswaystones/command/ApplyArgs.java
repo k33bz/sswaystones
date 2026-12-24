@@ -52,7 +52,7 @@ public final class ApplyArgs {
         Optional<String> name = Optional.empty();
         int nameIdx = indexOfKey(rest, "name");
         if (nameIdx >= 0) {
-            name = Optional.of(rest.substring(nameIdx + "name:".length()));
+            name = Optional.of(unescape(rest.substring(nameIdx + "name:".length())));
             rest = rest.substring(0, nameIdx).trim();
         }
 
@@ -99,6 +99,27 @@ public final class ApplyArgs {
 
     public Optional<Boolean> hideName() {
         return hidename.filter(ApplyArgs::isSet).map(ApplyArgs::parseBool);
+    }
+
+    // The dialog fills name: from a text field, and the client puts a backslash
+    // in front of every quote and backslash when it does. Left in, "Matt's
+    // Base" was saved as "Matt\'s Base" and gained more backslashes each time
+    // the dialog was saved again, since the dialog always sends the name back
+    static String unescape(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '\\' && i + 1 < value.length()) {
+                char next = value.charAt(i + 1);
+                if (next == '\\' || next == '\'' || next == '"') {
+                    out.append(next);
+                    i++;
+                    continue;
+                }
+            }
+            out.append(c);
+        }
+        return out.toString();
     }
 
     static boolean isSet(String v) {
