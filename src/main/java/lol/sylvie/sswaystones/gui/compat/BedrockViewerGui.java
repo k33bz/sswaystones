@@ -152,13 +152,19 @@ public class BedrockViewerGui {
                 return;
 
             // 0 = name, 1 = access, 2 = hide name
+            // The list of modes is the one the form showed, but what the player
+            // may set, and the waystone's own mode, are read again now: both
+            // can change while the form is open
             int selected = response.asDropdown(1);
             if (selected >= 0 && selected < modes.size()) {
-                AccessMode mode = modes.get(selected);
-                if (mode.isAllowed(perms)) {
-                    accessSettings.setGlobal(mode.global());
-                    accessSettings.setServerOwned(mode.serverOwned());
-                    accessSettings.setTeam(mode.team(player.getTeam() != null ? player.getTeam().getName() : ""));
+                AccessMode.Change change = AccessMode.resolve(modes.get(selected),
+                        AccessMode.fromSettings(accessSettings.isServerOwned(), accessSettings.isGlobal(),
+                                accessSettings.hasTeam()),
+                        ViewerUtil.permissions(player), player.getTeam() != null ? player.getTeam().getName() : "");
+                if (change != null) {
+                    accessSettings.setGlobal(change.global());
+                    accessSettings.setServerOwned(change.serverOwned());
+                    accessSettings.setTeam(change.team());
                 }
             }
 

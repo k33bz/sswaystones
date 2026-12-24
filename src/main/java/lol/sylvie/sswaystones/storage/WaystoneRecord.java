@@ -266,8 +266,15 @@ public final class WaystoneRecord {
 
     // Every name passes through here, from the anvil, dialog, Bedrock form, command
     // and old saves alike
+    // A name with nothing visible in it is refused and the old one stays
     public void setWaystoneName(String waystoneName) {
-        this.waystoneName = WaystoneNames.sanitize(waystoneName);
+        String cleaned = WaystoneNames.sanitize(waystoneName);
+        if (WaystoneNames.isBlank(cleaned)) {
+            if (this.waystoneName != null)
+                return;
+            cleaned = WaystoneNames.FALLBACK; // an old save with a blank name
+        }
+        this.waystoneName = cleaned;
         StorageChanges.mark();
     }
 

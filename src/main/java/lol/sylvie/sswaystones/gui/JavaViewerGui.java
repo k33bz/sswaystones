@@ -331,19 +331,33 @@ public class JavaViewerGui extends SimpleGui {
             }
 
             // Team
-            PlayerTeam team = player.getTeam();
-            if (team != null
-                    && WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_TEAM, PermissionLevel.ALL)) {
-                String teamName = team.getName();
+            // Shown while the waystone has a team even if the owner has since
+            // left theirs or lost the permission: without it there was no way
+            // to turn team access off again
+            boolean maySetTeam = player.getTeam() != null
+                    && WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_TEAM, PermissionLevel.ALL);
+            if (maySetTeam || accessSettings.hasTeam()) {
                 GuiElementBuilder teamToggle = new GuiElementBuilder(Items.PLAYER_HEAD)
                         .setProfileSkinTexture(IconConstants.SHIELD)
                         .setName(Component.translatable("gui.sswaystones.toggle_team")
                                 .withStyle(accessSettings.hasTeam() ? ChatFormatting.GREEN : ChatFormatting.RED));
 
                 teamToggle.setCallback((index, type, action, gui) -> {
-                    if (!mayToggle(WaystonePermissions.CREATE_TEAM, true))
-                        return;
-                    accessSettings.setTeam(accessSettings.hasTeam() ? "" : teamName);
+                    if (accessSettings.hasTeam()) {
+                        // Turning it off only needs the right to edit
+                        if (!waystone.canPlayerEdit(player)) {
+                            this.close();
+                            return;
+                        }
+                        accessSettings.setTeam("");
+                    } else {
+                        // The team is read at the click, not when the menu was
+                        // drawn
+                        PlayerTeam team = player.getTeam();
+                        if (team == null || !mayToggle(WaystonePermissions.CREATE_TEAM, true))
+                            return;
+                        accessSettings.setTeam(team.getName());
+                    }
                     this.updateMenu();
                 });
                 this.setSlot(slot, teamToggle);
