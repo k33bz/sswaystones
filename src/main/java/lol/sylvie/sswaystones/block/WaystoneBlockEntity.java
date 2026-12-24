@@ -77,8 +77,11 @@ public class WaystoneBlockEntity extends BlockEntity {
                 }
             }
 
-            // TODO: Maybe cache this value?
-            waystoneEntity.eyeDisplay.setItem(getDisplayIcon(world.getServer(), record));
+            // ItemStack has no equals, so setting the same icon again re-sent
+            // it to every player in range, every tick, for every waystone
+            ItemStack displayIcon = getDisplayIcon(world.getServer(), record);
+            if (!ItemStack.matches(waystoneEntity.eyeDisplay.getItem(), displayIcon))
+                waystoneEntity.eyeDisplay.setItem(displayIcon);
 
             if (waystoneEntity.nameDisplay == null)
                 return;

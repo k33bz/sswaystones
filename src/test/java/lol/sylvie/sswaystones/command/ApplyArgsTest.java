@@ -111,4 +111,33 @@ class ApplyArgsTest {
         assertEquals(AccessMode.GLOBAL, a.accessMode().orElse(null));
         assertEquals("Trimmed Name", a.newName().orElse(null));
     }
+
+    @Test
+    void dialogEscapingIsUndone() {
+        // the client escapes quotes and backslashes in the dialog's text field
+        assertEquals("Matt's Base", ApplyArgs.parse("h1 access:private name:Matt\\'s Base").newName().orElse(null));
+        assertEquals("The \"Hub\"", ApplyArgs.parse("h1 name:The \\\"Hub\\\"").newName().orElse(null));
+        assertEquals("C:\\temp", ApplyArgs.parse("h1 name:C:\\\\temp").newName().orElse(null));
+    }
+
+    @Test
+    void escapedPairsAreReadLeftToRight() {
+        // an escaped backslash followed by an escaped quote is a backslash and
+        // a quote
+        assertEquals("\\'", ApplyArgs.unescape("\\\\\\'"));
+    }
+
+    @Test
+    void aSavedNameSurvivesBeingSentBackUnchanged() {
+        // the dialog re-sends the name on every save, escaped again each time
+        String name = "Matt's \"Base\" \\o/";
+        String escaped = name.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"");
+        assertEquals(name, ApplyArgs.parse("h1 name:" + escaped).newName().orElse(null));
+    }
+
+    @Test
+    void otherBackslashesAreLeftAlone() {
+        assertEquals("a\\b", ApplyArgs.unescape("a\\b"));
+        assertEquals("end\\", ApplyArgs.unescape("end\\"));
+    }
 }
