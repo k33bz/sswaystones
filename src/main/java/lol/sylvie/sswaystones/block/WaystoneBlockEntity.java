@@ -44,6 +44,7 @@ public class WaystoneBlockEntity extends BlockEntity {
     public ItemDisplayElement eyeDisplay = null;
 
     public WaystoneRecord waystone;
+    private String hash; // of this position, worked out once
 
     public WaystoneBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WAYSTONE_BLOCK_ENTITY, pos, state);
@@ -110,8 +111,10 @@ public class WaystoneBlockEntity extends BlockEntity {
 
         // Grab waystone if it isn't there
         if (this.waystone == null) {
+            if (this.hash == null)
+                this.hash = HashUtil.getHash(worldPosition, world.dimension());
             WaystoneStorage storage = WaystoneStorage.getServerState(world.getServer());
-            this.waystone = storage.getWaystone(HashUtil.getHash(worldPosition, world.dimension()));
+            this.waystone = storage.getWaystone(this.hash);
         }
 
         // This can still be null!

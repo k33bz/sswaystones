@@ -34,7 +34,7 @@ public class PortableWaystoneItem extends SimplePolymerItem {
     @Override
     public InteractionResult use(Level world, Player user, InteractionHand hand) {
         if (user instanceof ServerPlayer player)
-            ViewerUtil.openGui(player, null);
+            ViewerUtil.openFromInteraction(player, null);
 
         return InteractionResult.SUCCESS;
     }

@@ -7,13 +7,18 @@ package lol.sylvie.sswaystones;
 import java.util.HashMap;
 import java.util.UUID;
 import lol.sylvie.sswaystones.block.ModBlocks;
+import lol.sylvie.sswaystones.block.WaystoneBlock;
 import lol.sylvie.sswaystones.command.WaystonesCommand;
 import lol.sylvie.sswaystones.config.Configuration;
+import lol.sylvie.sswaystones.gui.ViewerUtil;
 import lol.sylvie.sswaystones.item.ModItems;
+import lol.sylvie.sswaystones.storage.WaystoneBackup;
 import lol.sylvie.sswaystones.worldgen.VillageInjector;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -44,6 +49,16 @@ public class Waystones implements ModInitializer {
                 .register((dispatcher, registryAccess, environment) -> WaystonesCommand.register(dispatcher));
 
         ServerLifecycleEvents.SERVER_STARTING.register(VillageInjector::inject);
+        ServerLifecycleEvents.SERVER_STARTED.register(WaystoneBackup::onServerStarted);
+
+        // Creative mode breaks a block without asking for its destroy progress,
+        // which was the only thing protecting server-owned waystones
+        PlayerBlockBreakEvents.BEFORE
+                .register((world, player, pos, state, blockEntity) -> !(state.getBlock() instanceof WaystoneBlock)
+                        || WaystoneBlock.mayBreak(world, player, pos));
+
+        ServerPlayConnectionEvents.DISCONNECT
+                .register((handler, server) -> ViewerUtil.forgetPlayer(handler.getPlayer().getUUID()));
         ResourceLoader.registerBuiltinPack(Waystones.id("remove_waystone_recipes"),
                 FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow(), PackActivationType.NORMAL);
     }

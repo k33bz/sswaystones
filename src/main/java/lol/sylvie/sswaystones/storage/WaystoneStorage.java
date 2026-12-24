@@ -14,6 +14,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.scores.PlayerTeam;
 
 public class WaystoneStorage extends SavedData {
     public HashMap<String, WaystoneRecord> waystones;
@@ -54,13 +56,28 @@ public class WaystoneStorage extends SavedData {
         return players;
     }
 
+    // The store the setters report to through StorageChanges
+    private static WaystoneStorage tracked;
+
     public static WaystoneStorage getServerState(MinecraftServer server) {
         SavedDataStorage persistentStateManager = server.getDataStorage();
         WaystoneStorage state = persistentStateManager.computeIfAbsent(TYPE);
 
-        state.setDirty();
+        // This used to mark the store dirty on every read. An edit made after
+        // an autosave was then lost unless something read the store again
+        // before the server stopped, and the file was rewritten at every
+        // autosave whether or not anything had changed. Now the setters mark it
+        // (see StorageChanges)
+        if (tracked != state) {
+            tracked = state;
+            StorageChanges.listen(state::setDirty);
+        }
 
         return state;
+    }
+
+    public static Identifier id() {
+        return TYPE.id();
     }
 
     public static PlayerData getPlayerState(ServerPlayer player) {
@@ -77,11 +94,20 @@ public class WaystoneStorage extends SavedData {
     public List<WaystoneRecord> getAccessibleWaystones(ServerPlayer player, WaystoneRecord record) {
         // Get all waystones that the player can access
         // Sorted by name, though prioritize server owned waystones
+        // This runs on every viewer open and walks every waystone on the
+        // server, so what the player can reach is looked up once here, not once
+        // per waystone
+        boolean seesAll = WaystoneRecord.AccessSettings.seesAll(player);
+        PlayerData data = getPlayerState(player);
+        PlayerTeam team = player.getTeam();
+        String teamName = team == null ? null : team.getName();
+
         return this.waystones.values().stream()
-                .filter(waystone -> waystone.getAccessSettings().canPlayerAccess(waystone, player)
-                        && waystone != record)
-                .sorted(Comparator.comparing(WaystoneRecord::getWaystoneName))
-                .sorted(Comparator.comparing((waystone) -> !waystone.getAccessSettings().isServerOwned())).toList();
+                .filter(waystone -> waystone != record && waystone.getAccessSettings().canAccess(seesAll,
+                        data.hasDiscovered(waystone.getHash()), teamName))
+                .sorted(Comparator.comparing((WaystoneRecord waystone) -> !waystone.getAccessSettings().isServerOwned())
+                        .thenComparing(WaystoneRecord::getWaystoneName))
+                .toList();
     }
 
     // Create a waystone
@@ -108,6 +134,7 @@ public class WaystoneStorage extends SavedData {
                 new WaystoneRecord.AccessSettings(false, false, ""), Items.PLAYER_HEAD);
         String hash = record.getHash();
         this.waystones.put(hash, record);
+        this.setDirty();
 
         getPlayerState(player).discover(hash);
 
@@ -127,6 +154,7 @@ public class WaystoneStorage extends SavedData {
     public void destroyWaystone(WaystoneRecord record) {
         amnesiaWaystone(record);
 
-        this.waystones.remove(record.getHash());
+        if (this.waystones.remove(record.getHash()) != null)
+            this.setDirty();
     }
 }
