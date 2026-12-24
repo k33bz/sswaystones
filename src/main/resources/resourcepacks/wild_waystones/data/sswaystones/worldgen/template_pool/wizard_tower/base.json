@@ -4,7 +4,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "sswaystones:wild/wizard_tower/base",
-        "processors": "sswaystones:tower_age",
+        "processors": "minecraft:empty",
         "projection": "rigid"
       },
       "weight": 1
