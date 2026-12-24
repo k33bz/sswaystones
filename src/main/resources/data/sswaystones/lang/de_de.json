@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "Ersetzt das Enderauge über jedem Wegstein durch dessen Symbol.",
   "config.sswaystones.random_name_language": "Die Sprache zufällig erzeugter Wegstein-Namen als Sprachcode. (Standard: en_us)",
   "config.sswaystones.village_structures": "Fügt Wegstein-Strukturen in Dörfern hinzu (wirkt nach Neustart)",
+  "config.sswaystones.public_landmarks": "Wegsteine in generierten Landmarken (Türme, Schreine in der Wildnis) gehören dem Server und stehen allen offen, sobald ein Spieler sie gefunden hat. Wenn aus, gehört ein solcher Wegstein dem ersten Spieler, der ihn benutzt, wie bei einem Dorfschrein",
   "config.sswaystones.settings_ui": "Welche Oberfläche die Schaltfläche „Zugriffseinstellungen“ in Java öffnet: 'sgui' (Truhenmenü, Standard) oder 'dialog' (nativer Dialog mit Name und Schaltern).",
   "config.sswaystones.access_mode_icons": "Zeigt auf globalen und servereigenen Wegsteinen einen Weltkugel-Kopf statt des vom Besitzer gewählten Symbols. Rein optisch; das Symbol des Besitzers kehrt zurück, wenn der Wegstein wieder privat oder Team wird."
 }
