@@ -18,23 +18,32 @@ on:
   push:
     tags: ["v*"]
 
+# Read-only by default. Only the publish job, which runs no code from the build, gets to write.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  # Checks the tag, builds the jar and writes the release notes.
+  build:
     if: github.repository_owner == 'k33bz'
     runs-on: ubuntu-latest
+    outputs:
+      mod: ${{ steps.tag.outputs.mod }}
+      mc: ${{ steps.tag.outputs.mc }}
+      latest: ${{ steps.tag.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # needs the release branches to check where the tag points
-      - uses: actions/setup-java@v5
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
           cache: gradle
       - name: Check the tag against the tagged commit
+        id: tag
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
@@ -64,31 +73,24 @@ jobs:
             echo "MOD_VERSION=$mod"
             echo "MC_VERSION=$mc"
             echo "LINE=$line"
-            echo "LATEST=$latest"
           } >> "$GITHUB_ENV"
+          {
+            echo "mod=$mod"
+            echo "mc=$mc"
+            echo "latest=$latest"
+          } >> "$GITHUB_OUTPUT"
           echo "### sswaystones $mod for Minecraft $mc (\`$line\`)" >> "$GITHUB_STEP_SUMMARY"
       # Same build as build.yml (spotless skipped: its formatter download is flaky and it is not a gate)
       - name: Build + tests
         run: ./gradlew build -x spotlessJava -x spotlessCheck -x spotlessMisc
-      # Never publish a jar that does not load and work on a real server of its line
-      - name: Server test (real Fabric server)
-        run: python3 scripts/server_test.py
-      - name: Upload server-test log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-server-test-log-${{ env.MC_VERSION }}
-          path: build/server-test/console.log
-          if-no-files-found: ignore
       - name: Name the jar for its Minecraft version
         run: |
           set -euo pipefail
-          jar=$(ls build/libs/*.jar | grep -vE -- '-(sources|dev|javadoc)\.jar$' | head -1)
+          jar="build/libs/sswaystones-${MOD_VERSION}.jar"
           mkdir -p dist
           out="dist/sswaystones-${MOD_VERSION}+${MC_VERSION}.jar"
           cp "$jar" "$out"
           (cd dist && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
-          echo "JAR=$out" >> "$GITHUB_ENV"
           echo "Jar: \`$(basename "$out")\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Release notes from CHANGELOG.md
         run: |
@@ -96,17 +98,76 @@ jobs:
           import os, re
           mod, mc, line = os.environ["MOD_VERSION"], os.environ["MC_VERSION"], os.environ["LINE"]
           text = open("CHANGELOG.md", encoding="utf-8").read()
-          m = re.search(r"^## " + re.escape(mod) + r"\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-          body = m.group(1).strip() if m else "See CHANGELOG.md."
+          # "## <version>" with an optional " — subtitle" after it
+          m = re.search(r"^## " + re.escape(mod) + r"(?:[ \t]+[^\n]*)?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+          if not m:
+              raise SystemExit(f"CHANGELOG.md has no '## {mod}' section: write it before tagging")
           head = (f"For **Minecraft {mc}** (`{line}` line). Use the jar whose name ends in `+{mc}.jar`; "
                   f"it only loads on Minecraft {mc}.x.\n\n")
-          open("release-notes.md", "w", encoding="utf-8").write(head + body + "\n")
+          open("dist/release-notes.md", "w", encoding="utf-8").write(head + m.group(1).strip() + "\n")
           EOF
+      - name: Upload the release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+
+  # Never publish a jar that does not load and work on a real server of its line. This job runs
+  # a Minecraft server, the Fabric launcher and the newest fabric-api, all downloaded at run
+  # time, so it has a read-only token and no way to change what gets published: the publish job
+  # takes the jar from the build job's artifact, not from this runner.
+  server-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Server test (real Fabric server)
+        env:
+          MOD_VERSION: ${{ needs.build.outputs.mod }}
+          MC_VERSION: ${{ needs.build.outputs.mc }}
+        run: python3 scripts/server_test.py --jar "dist/sswaystones-${MOD_VERSION}+${MC_VERSION}.jar"
+      - name: Upload server-test log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-server-test-log-${{ needs.build.outputs.mc }}
+          path: build/server-test/console.log
+          if-no-files-found: ignore
+
+  # The only job with a write token. It checks nothing out and builds nothing.
+  publish:
+    needs: [build, server-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          MOD_VERSION: ${{ needs.build.outputs.mod }}
+          MC_VERSION: ${{ needs.build.outputs.mc }}
+          LATEST: ${{ needs.build.outputs.latest }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$JAR" "$JAR.sha256" \
+          set -euo pipefail
+          jar="sswaystones-${MOD_VERSION}+${MC_VERSION}.jar"
+          (cd dist && sha256sum -c "$jar.sha256")
+          gh release create "$GITHUB_REF_NAME" "dist/$jar" "dist/$jar.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
             --title "sswaystones ${MOD_VERSION} for Minecraft ${MC_VERSION}" \
-            --notes-file release-notes.md \
+            --notes-file dist/release-notes.md \
             --latest="$LATEST"

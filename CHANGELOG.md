@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3.2+k33bz.14 — Placement, access settings, names, config, release pipeline
+
+The rest of the fixes from the second review. The same fixes are on every Minecraft line.
+
+- **A refused placement no longer leaves a waystone behind.** The block was placed first and registered second, so a placement refused for the permission or for `waystone_limit` still left a waystone block with no owner, and the next player to click it owned it. The placement is now refused before the block exists and the item stays in the stack.
+- **A village shrine can be claimed at the waystone limit.** Using an unclaimed shrine went through the same rule as placing a waystone, so a player at the limit could not use a shrine at all until somebody else had clicked it. The first player to use a waystone nobody placed (a village shrine, or one set by command) now owns it whatever their count; it then counts toward their total like any other. The `sswaystones.create.place` permission is still needed.
+- **`/sswaystones remove` removes the block for every style.** It only broke the default stone waystone. For the other eleven styles the record was deleted and the block stayed, ownerless.
+- **Saving settings no longer changes who can use the waystone.** The dialog and the Bedrock form send the access mode with every save, so renaming a team waystone moved it to the editor's own team, and re-saving a global waystone cleared its team. A mode the waystone already has is now left alone. To move a waystone to the team you are on now, set it to Private and then to Team.
+- **Team access can always be turned off.** The Team toggle was hidden from an owner who had left their team or lost `sswaystones.create.team`, which left their old team able to teleport in with no way to stop it. The toggle now stays while the waystone has a team, turning it off needs only the right to edit, and `team:false` works the same way in `/waystonesettings apply`. Turning it on reads the team at the click, not when the menu was drawn.
+- **The Bedrock settings form checks rights when it is answered.** It used the permissions the player had when the form opened, so a mode could still be set after the permission was revoked, and a server-owned waystone could be demoted by a manager without `sswaystones.create.server`.
+- **Names can no longer be blank, invisible or reordered.** Zero-width characters, the bidirectional overrides that reorder the text around a name, line separators and broken halves of emoji are removed, surrounding spaces are trimmed, and a name with nothing visible in it is refused and the old name stays.
+- **Quotes in a name survive the dialog.** With `settings_ui` set to `dialog`, a name containing `'`, `"` or `\` gained a backslash on every save: "Matt's Base" became "Matt\\'s Base", then worse.
+- **A configuration file with a mistake in it is left alone.** A typo in `sswaystones.json` put every setting back to its default (so no waystone limit) and the file was then overwritten with those defaults when the server stopped. The server now logs an error naming the file and does not write over it. Fix it and run `/sswaystones config reload`.
+- **New waystones get real names on a fresh install.** With no configuration file yet, the name lists were never loaded and every waystone placed before the first restart was called MISSINGNOMISSINGNO. An unknown `random_name_language` now falls back to English, and a `null` or negative value in the file is replaced by the default.
+- **The `remove_waystone_recipes` data pack exists again.** It was never offered by the game because its folder was missing from the jar. `/datapack enable "sswaystones:remove_waystone_recipes"` makes waystones and Portable Waystones uncraftable.
+- **Waystones send far fewer packets.** Every waystone re-sent its floating icon to every player in range on every tick.
+
+CI and release pipeline (no mod change):
+
+- **The release workflow is three jobs.** The build, the real-server test and the publish step ran in one job with a write token, and the test downloads and runs a Minecraft server, the Fabric launcher and the newest fabric-api. Now the build job makes the jar, the server-test job runs it with a read-only token, and the publish job, which builds and runs nothing, takes the jar from the build job and checks its SHA-256 before creating the release.
+- **The build workflow runs with a read-only token.** Only a separate `badges` job, which runs the two badge scripts and nothing else, may push.
+- **Release notes are found when a changelog heading has a subtitle.** The four `k33bz.12` releases all said only "See CHANGELOG.md." A release whose version has no changelog section now fails before anything is published.
+- **The server test checks more** (23 checks, from 14): all twelve shrine templates, not five, and that each has a waystone block where the template puts one; that waystones are wither-immune through the block tag; that the `remove_waystone_recipes` pack is offered; and a recipe, loot table or tag that fails to load now fails the run. The fabric-api download is checked against the SHA-512 Modrinth lists.
+- **Gradle wrapper**: the distribution checksum is pinned and both workflows validate the wrapper jar.
+
 ## 1.3.2+k33bz.13 — Stale viewers, viewer cost, creative break, saving
 
 Fixes from a second review of the fork. The same fixes are on every Minecraft line.

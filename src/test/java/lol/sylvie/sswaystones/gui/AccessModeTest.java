@@ -250,4 +250,50 @@ class AccessModeTest {
         // head #3638
         assertTrue(server.contains("48a013f04e859488bd47112ff1613fa0fa6298b15ab6ba3ca5cfd1718efc5861"), server);
     }
+
+    // resolve: what a submitted mode does to a waystone
+    private static final AccessMode.Permissions ALL = new AccessMode.Permissions(true, true, true);
+    private static final AccessMode.Permissions PLAYER = new AccessMode.Permissions(true, true, false);
+    private static final AccessMode.Permissions NONE = new AccessMode.Permissions(false, false, false);
+
+    @Test
+    void resubmittingTheCurrentModeChangesNothing() {
+        // the dialog and the Bedrock form always send a mode, even when only
+        // the name was edited. A manager on team "staff" saving the name of a
+        // "red" team waystone used to move it to "staff"
+        for (AccessMode mode : AccessMode.values())
+            assertNull(AccessMode.resolve(mode, mode, ALL, "staff"), mode.name());
+    }
+
+    @Test
+    void aNewModeSetsItsFlagsAndTheEditorsTeam() {
+        assertEquals(new AccessMode.Change(false, false, "red"),
+                AccessMode.resolve(AccessMode.TEAM, AccessMode.PRIVATE, PLAYER, "red"));
+        assertEquals(new AccessMode.Change(true, false, ""),
+                AccessMode.resolve(AccessMode.GLOBAL, AccessMode.TEAM, PLAYER, "red"));
+        assertEquals(new AccessMode.Change(false, true, ""),
+                AccessMode.resolve(AccessMode.SERVER, AccessMode.GLOBAL, ALL, "red"));
+        assertEquals(new AccessMode.Change(false, false, ""),
+                AccessMode.resolve(AccessMode.PRIVATE, AccessMode.GLOBAL, NONE, ""));
+    }
+
+    @Test
+    void aModeTheEditorMayNotSetIsIgnored() {
+        assertNull(AccessMode.resolve(AccessMode.GLOBAL, AccessMode.PRIVATE, NONE, ""));
+        assertNull(AccessMode.resolve(AccessMode.TEAM, AccessMode.PRIVATE, NONE, ""));
+        assertNull(AccessMode.resolve(AccessMode.SERVER, AccessMode.PRIVATE, PLAYER, "red"));
+    }
+
+    @Test
+    void leavingServerOwnedNeedsTheServerPermission() {
+        assertNull(AccessMode.resolve(AccessMode.PRIVATE, AccessMode.SERVER, PLAYER, "red"));
+        assertNull(AccessMode.resolve(AccessMode.GLOBAL, AccessMode.SERVER, PLAYER, "red"));
+        assertEquals(new AccessMode.Change(false, false, ""),
+                AccessMode.resolve(AccessMode.PRIVATE, AccessMode.SERVER, ALL, "red"));
+    }
+
+    @Test
+    void nothingSubmittedChangesNothing() {
+        assertNull(AccessMode.resolve(null, AccessMode.PRIVATE, ALL, "red"));
+    }
 }
