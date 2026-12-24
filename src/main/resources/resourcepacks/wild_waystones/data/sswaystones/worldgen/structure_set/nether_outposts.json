@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 28,
+    "separation": 10,
+    "salt": 73914205,
+    "exclusion_zone": {
+      "other_set": "minecraft:nether_complexes",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "sswaystones:nether_outpost",
+      "weight": 1
+    }
+  ]
+}

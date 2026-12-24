@@ -30,6 +30,7 @@ import lol.sylvie.sswaystones.gui.AccessMode;
 import lol.sylvie.sswaystones.gui.ViewerUtil;
 import lol.sylvie.sswaystones.storage.WaystoneRecord;
 import lol.sylvie.sswaystones.storage.WaystoneStorage;
+import lol.sylvie.sswaystones.util.HashUtil;
 import lol.sylvie.sswaystones.util.NameGenerator;
 import lol.sylvie.sswaystones.util.WaystonePermissions;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
@@ -46,6 +47,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -303,6 +305,9 @@ public class WaystonesCommand {
                 .then(literal("testcreate")
                         .requires(PermissionPredicates.require(WaystonePermissions.MANAGER, PermissionLevel.ADMINS))
                         .executes(WaystonesCommand::testCreate))
+                .then(literal("testuse")
+                        .requires(PermissionPredicates.require(WaystonePermissions.MANAGER, PermissionLevel.ADMINS))
+                        .executes(WaystonesCommand::testUse))
                 .then(literal("testopen")
                         .requires(PermissionPredicates.require(WaystonePermissions.MANAGER, PermissionLevel.ADMINS))
                         .then(argument("hash", StringArgument.word()).executes(WaystonesCommand::testOpen)))
@@ -367,6 +372,24 @@ public class WaystonesCommand {
             return 0; // createWaystone already told the player why
         String hash = record.getHash();
         context.getSource().sendSuccess(() -> Component.literal("waystone_created " + hash), false);
+        return 1;
+    }
+
+    // Same as right-clicking the waystone block the caller stands in or on,
+    // printing its hash: how the harness finds a generated waystone
+    private static int testUse(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        BlockPos pos = player.blockPosition();
+        if (!(player.level().getBlockState(pos).getBlock() instanceof WaystoneBlock))
+            pos = pos.below();
+        if (!(player.level().getBlockState(pos).getBlock() instanceof WaystoneBlock)) {
+            throw new CommandSyntaxException(CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument(),
+                    Component.translatable("command.sswaystones.waystone_not_found"));
+        }
+        if (WaystoneBlock.use(player, player.level(), pos) != InteractionResult.SUCCESS)
+            return 0; // the player was told why
+        String hash = HashUtil.getHash(pos, player.level().dimension());
+        context.getSource().sendSuccess(() -> Component.literal("waystone_used " + hash), false);
         return 1;
     }
 

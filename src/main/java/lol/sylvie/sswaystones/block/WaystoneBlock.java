@@ -5,12 +5,14 @@
 package lol.sylvie.sswaystones.block;
 
 import eu.pb4.polymer.core.api.block.PolymerBlock;
+import lol.sylvie.sswaystones.Waystones;
 import lol.sylvie.sswaystones.gui.ViewerUtil;
 import lol.sylvie.sswaystones.storage.PlayerData;
 import lol.sylvie.sswaystones.storage.WaystoneRecord;
 import lol.sylvie.sswaystones.storage.WaystoneStorage;
 import lol.sylvie.sswaystones.util.HashUtil;
 import lol.sylvie.sswaystones.util.WaystonePermissions;
+import lol.sylvie.sswaystones.worldgen.Landmarks;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -110,12 +112,27 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
             storage.destroyWaystone(record);
     }
 
-    // A server-owned waystone can only be broken by someone who may make one
+    // The landmark marker a structure template left on this waystone, or ""
+    private static String landmarkAt(BlockGetter world, BlockPos pos) {
+        return world.getBlockEntity(pos) instanceof WaystoneBlockEntity entity ? entity.getLandmark() : "";
+    }
+
+    // Whether this waystone generated in a landmark and landmarks are public
+    private static boolean isPublicLandmark(BlockGetter world, BlockPos pos) {
+        return Waystones.configuration.getInstance().publicLandmarks && Landmarks.isLandmark(landmarkAt(world, pos));
+    }
+
+    // A server-owned waystone can only be broken by someone who may make one.
+    // So can a landmark's waystone that nobody has found yet: it will be
+    // server-owned, and until then it was a free waystone for whoever mined it
     public static boolean mayBreak(Level world, Player player, BlockPos pos) {
         if (!(world instanceof ServerLevel serverLevel))
             return true;
         WaystoneRecord record = getWaystone(pos, serverLevel);
-        return record == null || !record.getAccessSettings().isServerOwned()
+        boolean serverOwned = record != null
+                ? record.getAccessSettings().isServerOwned()
+                : isPublicLandmark(world, pos);
+        return !serverOwned
                 || WaystonePermissions.checkOrLevel(player, WaystonePermissions.CREATE_SERVER, PermissionLevel.ADMINS);
     }
 
@@ -133,36 +150,45 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player,
             BlockHitResult hit) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            MinecraftServer server = serverPlayer.level().getServer();
-            WaystoneStorage storage = WaystoneStorage.getServerState(server);
-            PlayerData playerData = WaystoneStorage.getPlayerState(serverPlayer);
-
-            // Make sure we remember it!
-            String waystoneHash = HashUtil.getHash(pos, world.dimension());
-            WaystoneRecord record = storage.getWaystone(waystoneHash);
-
-            boolean newlyCreated = false;
-            if (record == null) {
-                WaystoneRecord newWaystone = storage.claimWaystone(pos, world, serverPlayer);
-                if (newWaystone == null)
-                    return InteractionResult.FAIL;
-                record = newWaystone;
-                newlyCreated = true;
-            }
-
-            if (!playerData.hasDiscovered(waystoneHash) || newlyCreated) {
-                playerData.discover(waystoneHash);
-                player.sendSystemMessage(Component
-                        .translatable("message.sswaystones.discovered",
-                                record.getWaystoneText().copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD))
-                        .withStyle(ChatFormatting.DARK_PURPLE));
-            }
-
-            ViewerUtil.openFromInteraction(serverPlayer, record);
-            return InteractionResult.SUCCESS;
-        }
+        if (player instanceof ServerPlayer serverPlayer)
+            return use(serverPlayer, world, pos);
         return super.useWithoutItem(state, world, pos, player, hit);
+    }
+
+    // What right-clicking the waystone at pos does. Also behind the test
+    // harness hook, which has no way to click a block
+    public static InteractionResult use(ServerPlayer serverPlayer, Level world, BlockPos pos) {
+        MinecraftServer server = serverPlayer.level().getServer();
+        WaystoneStorage storage = WaystoneStorage.getServerState(server);
+        PlayerData playerData = WaystoneStorage.getPlayerState(serverPlayer);
+
+        // Make sure we remember it!
+        String waystoneHash = HashUtil.getHash(pos, world.dimension());
+        WaystoneRecord record = storage.getWaystone(waystoneHash);
+
+        boolean newlyCreated = false;
+        if (record == null) {
+            // A landmark's waystone goes to the server, any other
+            // unclaimed one to the player who found it
+            WaystoneRecord newWaystone = isPublicLandmark(world, pos)
+                    ? storage.registerLandmark(pos, world, serverPlayer, landmarkAt(world, pos))
+                    : storage.claimWaystone(pos, world, serverPlayer);
+            if (newWaystone == null)
+                return InteractionResult.FAIL;
+            record = newWaystone;
+            newlyCreated = true;
+        }
+
+        if (!playerData.hasDiscovered(waystoneHash) || newlyCreated) {
+            playerData.discover(waystoneHash);
+            serverPlayer.sendSystemMessage(Component
+                    .translatable("message.sswaystones.discovered",
+                            record.getWaystoneText().copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD))
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+        }
+
+        ViewerUtil.openFromInteraction(serverPlayer, record);
+        return InteractionResult.SUCCESS;
     }
 
     // Block entity

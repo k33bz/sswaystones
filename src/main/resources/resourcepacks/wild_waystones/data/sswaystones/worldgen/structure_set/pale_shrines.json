@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 8,
+    "salt": 73914208
+  },
+  "structures": [
+    {
+      "structure": "sswaystones:pale_shrine",
+      "weight": 1
+    }
+  ]
+}

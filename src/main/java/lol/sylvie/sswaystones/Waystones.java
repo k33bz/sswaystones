@@ -61,6 +61,11 @@ public class Waystones implements ModInitializer {
                 .register((handler, server) -> ViewerUtil.forgetPlayer(handler.getPlayer().getUUID()));
         ResourceLoader.registerBuiltinPack(Waystones.id("remove_waystone_recipes"),
                 FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow(), PackActivationType.NORMAL);
+        // The structures that generate outside villages. A pack of its own,
+        // on by default, so an operator can switch them off without a config
+        // the worldgen registries could not read anyway
+        ResourceLoader.registerBuiltinPack(Waystones.id("wild_waystones"),
+                FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow(), PackActivationType.DEFAULT_ENABLED);
     }
 
     public static Identifier id(String name) {

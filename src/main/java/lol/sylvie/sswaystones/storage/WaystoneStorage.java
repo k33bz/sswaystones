@@ -10,14 +10,17 @@ import java.util.*;
 import lol.sylvie.sswaystones.Waystones;
 import lol.sylvie.sswaystones.util.NameGenerator;
 import lol.sylvie.sswaystones.util.WaystonePermissions;
+import lol.sylvie.sswaystones.worldgen.Landmarks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -151,10 +154,30 @@ public class WaystoneStorage extends SavedData {
         return hasCreatePermission(player) ? register(pos, world, player) : null;
     }
 
+    // A waystone that generated in a landmark (see Landmarks), found by this
+    // player. It belongs to the server: everyone can travel to it from now
+    // on, only someone with the server permission can break or edit it, and
+    // it counts toward nobody's limit. Finding it needs no permission, the
+    // player is not making a waystone
+    public WaystoneRecord registerLandmark(BlockPos pos, Level world, ServerPlayer finder, String marker) {
+        Landmarks.Kind kind = Landmarks.of(marker);
+        Identifier iconId = Identifier.tryParse(kind.icon());
+        Item icon = iconId == null
+                ? Items.PLAYER_HEAD
+                : BuiltInRegistries.ITEM.getOptional(iconId).orElse(Items.PLAYER_HEAD);
+        return register(pos, world, finder, kind.nameFor(NameGenerator.generateName()),
+                new WaystoneRecord.AccessSettings(false, true, ""), icon);
+    }
+
     private WaystoneRecord register(BlockPos pos, Level world, ServerPlayer player) {
-        WaystoneRecord record = new WaystoneRecord(player.getUUID(), player.getName().getString(),
-                NameGenerator.generateName(), pos, world.dimension(),
+        return register(pos, world, player, NameGenerator.generateName(),
                 new WaystoneRecord.AccessSettings(false, false, ""), Items.PLAYER_HEAD);
+    }
+
+    private WaystoneRecord register(BlockPos pos, Level world, ServerPlayer player, String name,
+            WaystoneRecord.AccessSettings access, Item icon) {
+        WaystoneRecord record = new WaystoneRecord(player.getUUID(), player.getName().getString(), name, pos,
+                world.dimension(), access, icon);
         String hash = record.getHash();
         this.waystones.put(hash, record);
         this.setDirty();
