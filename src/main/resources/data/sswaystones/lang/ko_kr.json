@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "각 웨이스톤 위의 엔더의 눈을 해당 아이콘으로 바꿉니다.",
   "config.sswaystones.random_name_language": "무작위로 생성되는 웨이스톤 이름의 언어 코드. (기본값 en_us)",
   "config.sswaystones.village_structures": "마을 안에 웨이스톤 구조물을 추가합니다 (재시작 후 적용)",
+  "config.sswaystones.public_landmarks": "생성된 랜드마크(탑, 야생의 사당)의 웨이스톤은 서버 소유가 되며, 한 플레이어가 발견하면 모두가 이용할 수 있습니다. 끄면 마을 사당처럼 처음 사용한 플레이어의 소유가 됩니다",
   "config.sswaystones.settings_ui": "Java 에디션에서 '접근 설정' 버튼이 여는 UI: 'sgui'(상자 메뉴, 기본값) 또는 'dialog'(이름과 스위치가 있는 기본 설정 대화 상자).",
   "config.sswaystones.access_mode_icons": "전체 공개 및 서버 소유 웨이스톤에 소유자가 고른 아이콘 대신 지구본 머리를 표시합니다. 외형만 바뀌며, 비공개나 팀으로 되돌리면 소유자의 아이콘이 돌아옵니다."
 }

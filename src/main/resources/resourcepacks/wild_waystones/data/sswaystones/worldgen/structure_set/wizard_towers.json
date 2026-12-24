@@ -1,0 +1,22 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 56,
+    "separation": 20,
+    "salt": 73914203,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "sswaystones:wizard_tower",
+      "weight": 3
+    },
+    {
+      "structure": "sswaystones:ruined_tower",
+      "weight": 1
+    }
+  ]
+}

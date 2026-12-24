@@ -48,7 +48,8 @@ It is a drop-in replacement: same mod id, save data, config file and permissions
 - Only admins can edit server-owned waystones.
 - Page arrows only when there is more than one page, and click hints on each entry.
 - Translations for twelve more languages, checked against en_us by a unit test.
-- `/waystonesettings testcreate | testopen <hash> | get <hash>` (admin) for scripted testing.
+- Waystones out in the wild: shrines, stone circles, wizard towers, lighthouses and more generate with a waystone that belongs to the server. See [Waystones in the wild](#waystones-in-the-wild).
+- `/waystonesettings testcreate | testuse | testopen <hash> | get <hash>` (admin) for scripted testing.
 
 ## Features (from upstream)
 
@@ -56,6 +57,33 @@ It is a drop-in replacement: same mod id, save data, config file and permissions
 - Feature-full GUIs for both Bedrock and Java players, using forms and chest GUIs respectively.
 - Waystones can have up to 32 character long names and can be set to "global" to allow anybody on the server to use them.
 - Works on both servers and singleplayer worlds; all storage data is held in the world itself.
+
+## Waystones in the wild
+
+Besides the shrine in villages, these generate in new chunks, each with one waystone:
+
+| Landmark | Where | Waystone |
+|---|---|---|
+| Wayside shrine | plains, forests, desert, savanna, snowy plains, taiga (in the local style) | stone, sandstone |
+| Stone circle | plains, meadow, savanna | stone |
+| Wizard tower, three to five storeys, with loot | forests and taiga | deepslate |
+| Ruined tower, with loot | forests and taiga | deepslate |
+| Lighthouse | beaches and stony shores | stone |
+| Mangrove landing, on stilts | mangrove swamp | mud |
+| Pale hollow | pale garden | resin |
+| Badlands arch | badlands | red sandstone |
+| Sea stack | oceans | prismarine |
+| Summit cairn | peaks and windswept hills | tuff |
+| Nether outpost, under a spire with a door every eight blocks | the Nether | blackstone, nether brick, red nether brick |
+| End obelisk | the outer End islands | end stone |
+
+A waystone in a landmark has no owner until a player uses it. It then becomes a server-owned waystone named after the place ("Eventide Tower"): everyone can travel to it, and only someone with `sswaystones.create.server` can break or edit it, before or after it is found. Finding one needs no permission and does not count toward `waystone_limit`. Set `public_landmarks` to `false` to have the first player own it instead, like a village shrine.
+
+The structures are a built-in data pack that is on by default, also on a world made before this version. To stop them generating, run `/datapack disable "sswaystones:wild_waystones"` and restart the server. Landmarks that already generated stay.
+
+The Nether outpost is placed at lava level, where about four in ten spots are inside rock, so it carries a spire up through the caverns above. About one in fifteen is sealed in rock all the way up.
+
+A data pack can make its own landmarks: put `landmark:"<any name>"` on the waystone's block entity in a structure template. The templates and worldgen files of this pack are written by `scripts/build_structures.py`.
 
 ## Recipes
 
@@ -93,6 +121,7 @@ Fork options:
 
 - `settings_ui`: `"sgui"` (default) or `"dialog"`.
 - `access_mode_icons`: show the globe on global and server-owned waystones (default `true`).
+- `public_landmarks`: waystones in generated landmarks belong to the server (default `true`). See [Waystones in the wild](#waystones-in-the-wild).
 
 On a public server, set `waystone_limit` (default `0`, unlimited). Every waystone is saved and listed in each viewer, so one player placing thousands bloats the save and the viewer for everyone. Server-owned waystones don't count toward the limit. The limit applies to waystones a player places: the first player to use an unclaimed village shrine owns it whatever their count, and it then counts toward their total.
 

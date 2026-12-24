@@ -143,6 +143,10 @@ public class Configuration {
         @Description(translation = "config.sswaystones.village_structures")
         public boolean injectVillageStructures = true;
 
+        @SerializedName("public_landmarks")
+        @Description(translation = "config.sswaystones.public_landmarks")
+        public boolean publicLandmarks = true;
+
         @SerializedName("settings_ui")
         @Description(translation = "config.sswaystones.settings_ui")
         public String settingsUi = "sgui";
