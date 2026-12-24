@@ -110,13 +110,20 @@ public class WaystoneStorage extends SavedData {
                 .toList();
     }
 
-    // Create a waystone
-    public WaystoneRecord createWaystone(BlockPos pos, Level world, ServerPlayer player) {
-        if (!Permissions.check(player, "sswaystones.create.place", true)) {
-            player.sendSystemMessage(
-                    Component.translatable("error.sswaystones.no_create_permission").withStyle(ChatFormatting.RED));
-            return null;
-        }
+    private static boolean hasCreatePermission(ServerPlayer player) {
+        if (Permissions.check(player, "sswaystones.create.place", true))
+            return true;
+        player.sendSystemMessage(
+                Component.translatable("error.sswaystones.no_create_permission").withStyle(ChatFormatting.RED));
+        return false;
+    }
+
+    // Whether the player may place a waystone: the permission and the
+    // per-player limit. Tells the player why not. WaystoneBlockItem asks before
+    // the block is placed, so a refused placement leaves nothing behind
+    public boolean mayCreate(ServerPlayer player) {
+        if (!hasCreatePermission(player))
+            return false;
 
         int waystoneLimit = Waystones.configuration.getInstance().waystoneLimit;
         int waystoneCount = (int) waystones.values().stream()
@@ -126,9 +133,25 @@ public class WaystoneStorage extends SavedData {
                 && !Permissions.check(player, "sswaystones.manager.bypass_limit", PermissionLevel.ADMINS)) {
             player.sendSystemMessage(
                     Component.translatable("error.sswaystones.reached_limit").withStyle(ChatFormatting.RED));
-            return null;
+            return false;
         }
+        return true;
+    }
 
+    // A waystone the player placed
+    public WaystoneRecord createWaystone(BlockPos pos, Level world, ServerPlayer player) {
+        return mayCreate(player) ? register(pos, world, player) : null;
+    }
+
+    // A waystone block nobody placed: a village shrine, or one set by command.
+    // The first player to use it owns it. The limit is not applied here: it
+    // caps what a player builds, and a player at the limit was locked out of
+    // every unclaimed shrine until somebody else had clicked it
+    public WaystoneRecord claimWaystone(BlockPos pos, Level world, ServerPlayer player) {
+        return hasCreatePermission(player) ? register(pos, world, player) : null;
+    }
+
+    private WaystoneRecord register(BlockPos pos, Level world, ServerPlayer player) {
         WaystoneRecord record = new WaystoneRecord(player.getUUID(), player.getName().getString(),
                 NameGenerator.generateName(), pos, world.dimension(),
                 new WaystoneRecord.AccessSettings(false, false, ""), Items.PLAYER_HEAD);

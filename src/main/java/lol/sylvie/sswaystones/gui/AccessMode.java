@@ -84,6 +84,28 @@ public enum AccessMode {
         return modes;
     }
 
+    // The three stored flags a submitted mode turns into
+    public record Change(boolean global, boolean serverOwned, String team) {
+    }
+
+    // What submitting a mode does to a waystone, for the dialog command and the
+    // Bedrock form alike. Null means nothing changes: the mode is the one the
+    // waystone already has, or the editor may not set it.
+    //
+    // Both forms always send a mode, so saving a new name re-submits the
+    // current one. That used to rewrite a team waystone's team to the editor's
+    // team, and to clear the team of a global waystone.
+    public static Change resolve(AccessMode submitted, AccessMode current, Permissions perms, String editorTeam) {
+        if (submitted == null || submitted == current)
+            return null;
+        if (!submitted.isAllowed(perms))
+            return null;
+        // Leaving server-owned needs the same permission as setting it
+        if (current == SERVER && !perms.server())
+            return null;
+        return new Change(submitted.global(), submitted.serverOwned(), submitted.team(editorTeam));
+    }
+
     public boolean isAllowed(Permissions perms) {
         return switch (this) {
             case PRIVATE -> true;

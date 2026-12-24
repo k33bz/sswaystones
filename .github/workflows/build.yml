@@ -10,11 +10,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Read-only: this job runs Gradle, a Minecraft server and whatever they download. The badge
+    # data is handed to the `badges` job below, the only one that may push.
     permissions:
-      contents: write   # only used to push README badge data to the `badges` branch (release lines)
+      contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
@@ -55,16 +60,16 @@ jobs:
           name: server-test-log-${{ env.MC_VERSION }}
           path: build/server-test/console.log
           if-no-files-found: ignore
-      # README badges per release line (scripts/publish_badges.py -> orphan `badges` branch).
-      # Pushes to a release line only: a PR or feature branch must never overwrite what they report.
-      - name: Publish version badges
-        if: always() && github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, '26.')) && hashFiles('build/server-test/versions.json') != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          python3 scripts/publish_badges.py --branch "$GITHUB_REF_NAME" --out /tmp/badges
-          bash scripts/commit_badges.sh /tmp/badges "$GITHUB_REF_NAME @ ${GITHUB_SHA::7}" || true
+      # What the server test booted with, for the `badges` job. Pushes to a release line only: a
+      # PR or feature branch must never overwrite what the badges report.
+      - name: Upload badge data
+        if: always() && github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, '26.'))
+        uses: actions/upload-artifact@v7
+        with:
+          name: badge-data
+          path: build/server-test/versions.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -82,3 +87,36 @@ jobs:
         with:
           name: sswaystones-${{ env.MC_VERSION }}-${{ env.ARTIFACT_SLUG }}
           path: build/libs/*.jar
+
+  # README badges per release line (scripts/publish_badges.py -> orphan `badges` branch). Its own
+  # job so the write token never shares a runner with the build or the test server: it runs the
+  # two scripts below and nothing else.
+  badges:
+    needs: build
+    if: always() && github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, '26.'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # One at a time per line, so an older run cannot overwrite a newer run's badges
+    concurrency:
+      group: badges-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # No artifact when the build failed before the server test wrote it: the badges then keep
+      # their last values, as before
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: badge-data
+          path: badge-data
+      - name: Publish version badges
+        if: hashFiles('badge-data/versions.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/publish_badges.py --versions badge-data/versions.json --branch "$GITHUB_REF_NAME" --out /tmp/badges
+          bash scripts/commit_badges.sh /tmp/badges "$GITHUB_REF_NAME @ ${GITHUB_SHA::7}" || true

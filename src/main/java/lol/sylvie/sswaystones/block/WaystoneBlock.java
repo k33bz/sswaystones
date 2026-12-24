@@ -150,7 +150,7 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
 
             boolean newlyCreated = false;
             if (record == null) {
-                WaystoneRecord newWaystone = createWaystone(pos, world, serverPlayer);
+                WaystoneRecord newWaystone = storage.claimWaystone(pos, world, serverPlayer);
                 if (newWaystone == null)
                     return InteractionResult.FAIL;
                 record = newWaystone;
