@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "Zamienia Oko Kresu nad każdym kamieniem podróży na jego ikonę.",
   "config.sswaystones.random_name_language": "Język losowo generowanych nazw kamieni podróży jako kod języka. (domyślnie en_us)",
   "config.sswaystones.village_structures": "Dodaje budowle z kamieniami podróży w wioskach (działa po restarcie)",
+  "config.sswaystones.public_landmarks": "Kamienie podróży w wygenerowanych miejscach (wieże, kapliczki w dziczy) należą do serwera i są dostępne dla wszystkich, gdy tylko jakiś gracz je odnajdzie. Po wyłączeniu właścicielem zostaje pierwszy gracz, który użyje kamienia, jak w kapliczce w wiosce",
   "config.sswaystones.settings_ui": "Który interfejs otwiera przycisk „Ustawienia dostępu” w Javie: 'sgui' (menu skrzyni, domyślnie) lub 'dialog' (natywne okno z nazwą i przełącznikami).",
   "config.sswaystones.access_mode_icons": "Pokazuje głowę z globusem na globalnych i serwerowych kamieniach podróży zamiast ikony wybranej przez właściciela. Tylko wizualnie; ikona właściciela wraca, gdy kamień znów jest prywatny lub drużynowy."
 }
