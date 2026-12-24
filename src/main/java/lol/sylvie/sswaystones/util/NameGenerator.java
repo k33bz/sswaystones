@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 import lol.sylvie.sswaystones.Waystones;
-import lol.sylvie.sswaystones.config.Configuration;
 import org.apache.commons.lang3.StringUtils;
 
 public class NameGenerator {
@@ -38,17 +37,28 @@ public class NameGenerator {
 
         String combined = nameFirst[firstIndex] + nameLast[lastIndex];
 
-        boolean upsideDown = Waystones.configuration.getInstance().randomGeneratedNameLanguage.equals("en_ud");
+        boolean upsideDown = "en_ud".equals(Waystones.configuration.getInstance().randomGeneratedNameLanguage);
         if (upsideDown)
             return combined;
 
         return StringUtils.capitalize(combined);
     }
 
-    public static void reloadFiles() {
-        Configuration.Instance config = Waystones.configuration.getInstance();
+    private static final String DEFAULT_LANGUAGE = "en_us";
 
-        nameFirst = loadLangFile(config.randomGeneratedNameLanguage, "name_first.txt");
-        nameLast = loadLangFile(config.randomGeneratedNameLanguage, "name_last.txt");
+    public static void reloadFiles() {
+        reloadFiles(Waystones.configuration.getInstance().randomGeneratedNameLanguage);
+    }
+
+    // A language with no name lists falls back to English
+    public static void reloadFiles(String language) {
+        String lang = hasNameLists(language) ? language : DEFAULT_LANGUAGE;
+        nameFirst = loadLangFile(lang, "name_first.txt");
+        nameLast = loadLangFile(lang, "name_last.txt");
+    }
+
+    private static boolean hasNameLists(String language) {
+        return language != null && language.matches("[a-z0-9_]+") && NameGenerator.class.getClassLoader()
+                .getResource("assets/sswaystones/lang/" + language + "/name_first.txt") != null;
     }
 }

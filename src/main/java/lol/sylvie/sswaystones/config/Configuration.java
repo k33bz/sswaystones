@@ -6,10 +6,9 @@ package lol.sylvie.sswaystones.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonSyntaxException;
+import com.google.gson.JsonParseException;
 import com.google.gson.annotations.SerializedName;
 import java.io.*;
-import java.nio.file.Path;
 import java.util.List;
 import lol.sylvie.sswaystones.Waystones;
 import lol.sylvie.sswaystones.util.NameGenerator;
@@ -20,10 +19,19 @@ public class Configuration {
 
     private final File configFile;
     private Instance instance = new Instance();
+    // The file exists but could not be read as a configuration
+    private boolean loadFailed = false;
 
     public Configuration(String name) {
-        Path configFolder = FabricLoader.getInstance().getConfigDir();
-        configFile = configFolder.resolve(name).toFile();
+        this(FabricLoader.getInstance().getConfigDir().resolve(name).toFile());
+    }
+
+    Configuration(File configFile) {
+        this.configFile = configFile;
+    }
+
+    public boolean loadFailed() {
+        return loadFailed;
     }
 
     public Instance getInstance() {
@@ -39,19 +47,54 @@ public class Configuration {
         }
     }
 
+    // Run when the server stops. A file that could not be read is left as it
+    // is: writing the defaults over it threw away what the operator had typed
+    public void saveOnShutdown() {
+        if (loadFailed) {
+            Waystones.LOGGER.warn("Not saving the configuration: {} could not be read and has been left as it is",
+                    configFile);
+            return;
+        }
+        save();
+    }
+
     public void load() {
         try (FileReader reader = new FileReader(configFile)) {
             Instance loaded = GSON.fromJson(reader, Instance.class);
             if (loaded != null)
-                instance = loaded;
-
-            NameGenerator.reloadFiles();
+                instance = withDefaults(loaded);
+            loadFailed = false;
         } catch (FileNotFoundException ignored) {
-        } catch (IOException exception) {
-            Waystones.LOGGER.warn("Could not load configuration from disk!", exception);
-        } catch (JsonSyntaxException exception) {
-            Waystones.LOGGER.warn("Invalid configuration!", exception);
+            loadFailed = false; // first run: the defaults are written when the server stops
+        } catch (IOException | JsonParseException exception) {
+            loadFailed = true;
+            Waystones.LOGGER.error(
+                    "Could not read the configuration file {}. The settings from before stay in force (the defaults "
+                            + "if the server has just started, which means no waystone limit) and the file will not "
+                            + "be overwritten. Fix it and run /sswaystones config reload.",
+                    configFile, exception);
         }
+
+        // Outside the try: with no file yet, or a broken one, the name lists
+        // were never read and every new waystone was called MISSINGNOMISSINGNO
+        NameGenerator.reloadFiles(instance.randomGeneratedNameLanguage);
+    }
+
+    // An explicit null in the file, or a negative number, would otherwise
+    // surface later as a crash or as a limit nobody can get under
+    static Instance withDefaults(Instance loaded) {
+        Instance defaults = new Instance();
+        if (loaded.randomGeneratedNameLanguage == null)
+            loaded.randomGeneratedNameLanguage = defaults.randomGeneratedNameLanguage;
+        if (loaded.settingsUi == null)
+            loaded.settingsUi = defaults.settingsUi;
+        if (loaded.safeTeleportUnremovableBlocks == null)
+            loaded.safeTeleportUnremovableBlocks = defaults.safeTeleportUnremovableBlocks;
+        loaded.xpCost = Math.max(loaded.xpCost, 0);
+        loaded.crossDimensionXpCost = Math.max(loaded.crossDimensionXpCost, 0);
+        loaded.combatCooldown = Math.max(loaded.combatCooldown, 0);
+        loaded.waystoneLimit = Math.max(loaded.waystoneLimit, 0);
+        return loaded;
     }
 
     // Configuration instance
