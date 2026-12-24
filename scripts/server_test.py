@@ -10,10 +10,13 @@ What it covers:
   boot      the server reaches "Done", sswaystones logs its init line and injects its village
             pieces, and no mixin fails to apply (mixins apply lazily; the scenarios load them)
   commands  /sswaystones answers with this jar's version; /sswaystones list reads the storage
-  templates every village waystone template (desert, plains, savanna, snowy, taiga) loads and
-            places: a template naming a block or property this Minecraft version dropped fails here
-  block     a waystone block placed by command exists and its block entity ticks (hologram,
-            particles, storage lookup) without errors
+  templates every shrine template (the five village pieces and the seven dead-end copies) loads,
+            places, and has a waystone block where the template puts one: a block id this
+            Minecraft version dropped loads as air, so "Loaded template" alone proves nothing
+  block     a waystone block placed by command exists, is wither-immune through the mod's block
+            tag, and its block entity ticks (hologram, particles, storage lookup) without errors
+  data      no recipe, loot table, advancement or tag of any pack failed to load, and the
+            built-in remove_waystone_recipes pack is offered
   village   a whole plains village generates through the injected pools (JigsawPlacerMixin)
 
 Which Minecraft: the newest stable release of this line (minecraft_version 26.1 tests 26.1.2,
@@ -24,6 +27,7 @@ Usage: python3 scripts/server_test.py [--jar build/libs/x.jar] [--workdir build/
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import queue
@@ -40,14 +44,23 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {"User-Agent": "k33bz/sswaystones server-test (github actions)"}
 
-# Log lines that mean a mixin (or the mod) failed.
+# Log lines that mean a mixin (or the mod) failed. The server still reaches "Done" with a
+# recipe, loot table or tag that failed to parse, so those lines are fatal here too.
 FATAL = re.compile(
     r"Mixin apply failed|InvalidInjectionException|InvalidMixinException|MixinApplyError"
     r"|Critical injection failure|Exception ticking world|Encountered an unexpected exception"
     r"|Could not execute entrypoint|Error executing task|Failed to load structure"
-    r"|Missing element|Unbound values in registry|Failed to load registries|Error generating chunk")
+    r"|Missing element|Unbound values in registry|Failed to load registries|Error generating chunk"
+    r"|Couldn't parse data file|Couldn't load tag|Couldn't read tag list"
+    r"|An unexpected error occurred while trying to execute")
 
-VILLAGE_BIOMES = ("desert", "plains", "savanna", "snowy", "taiga")
+# Every shrine template under data/sswaystones/structure. All are 7x7x7 with the waystone at
+# (3, 2, 3); a template that moves it has to be changed here too.
+SHRINE_TEMPLATES = (
+    [f"village/{b}/waystone" for b in ("desert", "plains", "savanna", "snowy", "taiga")]
+    + [f"village/street_end/{b}/waystone" for b in ("desert", "plains", "savanna", "snowy", "taiga")]
+    + [f"village/road_end/{b}/waystone" for b in ("desert", "plains")])
+WAYSTONE_IN_TEMPLATE = (3, 2, 3)
 
 
 # ---------------------------------------------------------------- downloads
@@ -57,10 +70,18 @@ def http_json(url):
         return json.load(r)
 
 
-def download(url, dest):
+def download(url, dest, sha512=None):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r, \
             open(dest, "wb") as f:
         shutil.copyfileobj(r, f)
+    if sha512:
+        h = hashlib.sha512()
+        with open(dest, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        if h.hexdigest() != sha512.lower():
+            os.remove(dest)
+            raise SystemExit(f"sha512 mismatch for {url}: the download is not the file Modrinth lists")
 
 
 def props():
@@ -83,7 +104,8 @@ def modrinth_file(project, mc, want_version=None):
     pick = next((v for v in versions if v["version_number"] == want_version), None) if want_version else None
     pick = pick or versions[0]
     f = next((x for x in pick["files"] if x.get("primary")), pick["files"][0])
-    return pick["version_number"], f["url"], f["filename"]
+    # basename: the file name comes from the API and is joined into a path under mods/
+    return pick["version_number"], f["url"], os.path.basename(f["filename"]), (f.get("hashes") or {}).get("sha512")
 
 
 # ---------------------------------------------------------------- server process
@@ -201,7 +223,7 @@ def setup(workdir, jar, p):
     api = modrinth_file("fabric-api", mc)
     if api is None:
         raise SystemExit(f"no fabric-api build on Modrinth for {mc}")
-    download(api[1], os.path.join(workdir, "mods", api[2]))
+    download(api[1], os.path.join(workdir, "mods", api[2]), sha512=api[3])
     notes.append(f"fabric-api {api[0]} (newest for {mc}; compiled against {p.get('fabric_api_version')})")
     TESTED["fabric_api_tested"] = api[0]
 
@@ -247,7 +269,7 @@ def run(s, results, p):
 
     # Keep only the areas the checks use loaded (forceload caps one call at 256 chunks).
     # The village area is wide: pieces reach ~80 blocks from the start, all of it must be loaded.
-    for area in ("0 0 191 47", "288 -16 319 15", "112 112 287 287"):
+    for area in ("0 0 255 95", "288 -16 319 15", "112 112 287 287"):
         s.send(f"forceload add {area}")
     time.sleep(3)
 
@@ -258,18 +280,25 @@ def run(s, results, p):
     ok, line = answer(s, "sswaystones list", r"[Ww]aystones|\(")
     check("commands: /sswaystones list reads storage", ok, line[-120:])
 
-    # templates: each village waystone piece loads and places on this Minecraft version
-    for i, biome in enumerate(VILLAGE_BIOMES):
-        x = 40 * i
-        ok, line = answer(s, f"place template sswaystones:village/{biome}/waystone {x} -60 20",
+    # templates: each shrine piece loads, places, and has its waystone on this Minecraft version.
+    # Two rows of six, 40 blocks apart, clear of the village placed further out.
+    dx, dy, dz = WAYSTONE_IN_TEMPLATE
+    for i, template in enumerate(SHRINE_TEMPLATES):
+        x, z = 40 * (i % 6), 20 + 40 * (i // 6)
+        name = template[len("village/"):-len("/waystone")]
+        ok, line = answer(s, f"place template sswaystones:{template} {x} -60 {z}",
                           r"Loaded template|[Pp]laced", r"[Ff]ailed|not found|not loaded|Unknown|Invalid|Incorrect|error")
-        check(f"templates: {biome} waystone piece places", ok, line[-120:])
+        has_waystone = ok and s.test(f"execute if block {x + dx} {-60 + dy} {z + dz} #sswaystones:waystones")
+        check(f"templates: {name} shrine places with its waystone", ok and has_waystone,
+              line[-120:] if not ok else ("" if has_waystone else "no waystone block where the template puts one"))
 
     # block: a command-placed waystone exists and its block entity ticks cleanly for a while
     s.send("setblock 300 -60 0 sswaystones:waystone")
     time.sleep(1)
     check("block: waystone placed by command exists",
           s.test("execute if block 300 -60 0 sswaystones:waystone"))
+    check("block: waystones are wither-immune through the block tag",
+          s.test("execute if block 300 -60 0 #minecraft:wither_immune"))
     time.sleep(5)
     check("block: block entity ticks without errors", s.alive() and not s.fatal, "; ".join(s.fatal[:2]))
 
@@ -278,6 +307,10 @@ def run(s, results, p):
                       r"[Gg]enerated|[Pp]laced", r"[Ff]ailed|not loaded|Unknown|Invalid|Incorrect|error", timeout=90)
     check("village: plains village generates with waystone pools injected", ok and s.alive(), line[-120:])
 
+    # data: the built-in pack that removes the recipes is on offer (it was silently never registered)
+    ok, line = answer(s, "datapack list available", r"remove_waystone_recipes", r"Unknown|Incorrect", timeout=10)
+    check("data: remove_waystone_recipes pack is offered", ok, line[-160:])
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -285,12 +318,15 @@ def main():
     ap.add_argument("--workdir", default=os.path.join(ROOT, "build", "server-test"))
     ap.add_argument("--boot-timeout", type=int, default=600)
     a = ap.parse_args()
-    jar = a.jar or next((j for j in sorted(glob.glob(os.path.join(ROOT, "build", "libs", "*.jar")))
-                         if not j.endswith(("-sources.jar", "-dev.jar"))), None)
+    p = props()
+    # The jar of the version in gradle.properties: build/libs keeps older builds on a dev machine
+    built = [j for j in sorted(glob.glob(os.path.join(ROOT, "build", "libs", "*.jar")))
+             if not j.endswith(("-sources.jar", "-dev.jar"))]
+    this_version = f"-{p.get('mod_version', '').replace(' ', '')}.jar"
+    jar = a.jar or next((j for j in built if j.endswith(this_version)), built[0] if built else None)
     if not jar:
         raise SystemExit("no jar: run ./gradlew build first or pass --jar")
     shutil.rmtree(a.workdir, ignore_errors=True)
-    p = props()
     notes = setup(a.workdir, jar, p)
     for n in notes:
         print("  " + n, flush=True)
@@ -310,7 +346,7 @@ def main():
             run(s, results, p)
     finally:
         s.stop()
-    results.append(("no mixin / tick / entrypoint errors in the log", len(s.fatal) == 0,
+    results.append(("no mixin / tick / entrypoint / data pack errors in the log", len(s.fatal) == 0,
                     "; ".join(s.fatal[:3])))
 
     with open(os.path.join(a.workdir, "console.log"), "w") as f:
