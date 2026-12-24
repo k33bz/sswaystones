@@ -80,4 +80,22 @@ class WaystoneViewerLogicTest {
         assertFalse(WaystoneViewerLogic.showForgetLore(true, false));
         assertFalse(WaystoneViewerLogic.showForgetLore(false, true));
     }
+
+    @Test
+    void firstOpenIsAllowed() {
+        assertTrue(WaystoneViewerLogic.openAllowed(null, 100));
+    }
+
+    @Test
+    void opensAreSpacedByTheCooldown() {
+        int cooldown = WaystoneViewerLogic.OPEN_COOLDOWN_TICKS;
+        assertFalse(WaystoneViewerLogic.openAllowed(100, 100));
+        assertFalse(WaystoneViewerLogic.openAllowed(100, 100 + cooldown - 1));
+        assertTrue(WaystoneViewerLogic.openAllowed(100, 100 + cooldown));
+    }
+
+    @Test
+    void aRestartedTickCounterDoesNotLockThePlayerOut() {
+        assertTrue(WaystoneViewerLogic.openAllowed(5000, 3));
+    }
 }
