@@ -794,7 +794,9 @@ def summit_cairn():
 
 def build_templates():
     """{template path under structure/: Template}"""
-    plains, version = load_template(os.path.join(VILLAGE, "plains", "waystone.nbt"))
+    # the plains shrine without its village connectors: left in, a re-skinned shrine grew
+    # village streets, and now and then a second waystone at the end of one
+    plains, version = wayside_shrine("plains")
     out = {}
     for biome in ("plains", "desert", "savanna", "snowy", "taiga"):
         out[f"wild/wayside_shrine/{biome}"] = wayside_shrine(biome)[0]
@@ -1058,7 +1060,11 @@ def check_templates(templates):
         for (_, _, nbt) in t.blocks.values():
             if nbt and nbt.get("id") == "minecraft:jigsaw":
                 target = nbt["pool"]
-                if target.startswith(NS + ":") and target.split(":", 1)[1] not in POOLS:
+                if target == "minecraft:empty":
+                    continue
+                if not target.startswith(NS + ":"):
+                    problems.append(f"{label}: jigsaw names pool {target}: pieces of another structure would grow here")
+                elif target.split(":", 1)[1] not in POOLS:
                     problems.append(f"{label}: jigsaw names pool {target}, which does not exist")
     return problems
 
