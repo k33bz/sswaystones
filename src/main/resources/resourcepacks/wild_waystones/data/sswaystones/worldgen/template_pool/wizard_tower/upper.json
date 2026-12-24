@@ -4,7 +4,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "sswaystones:wild/wizard_tower/library",
-        "processors": "sswaystones:tower_age",
+        "processors": "minecraft:empty",
         "projection": "rigid"
       },
       "weight": 1
@@ -13,7 +13,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "sswaystones:wild/wizard_tower/study",
-        "processors": "sswaystones:tower_age",
+        "processors": "minecraft:empty",
         "projection": "rigid"
       },
       "weight": 1
@@ -22,7 +22,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "sswaystones:wild/wizard_tower/top",
-        "processors": "sswaystones:tower_age",
+        "processors": "minecraft:empty",
         "projection": "rigid"
       },
       "weight": 1
