@@ -8,6 +8,8 @@ set -euo pipefail
 src=$1
 msg=$2
 url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+work=""
+trap '[ -n "$work" ] && rm -rf "$work"' EXIT   # the clone's config holds the token
 for attempt in 1 2 3 4 5; do
   work=$(mktemp -d)
   if git ls-remote --exit-code --heads "$url" badges >/dev/null 2>&1; then
