@@ -352,6 +352,10 @@ def stone_circle():
 
 
 TOWER_UP = dict(target=f"{NS}:tower_joint", final_state="minecraft:air")
+# Books, paper, maps and the odd enchanted book. A vanilla table on purpose: the loot table
+# format is not the same on every Minecraft line this pack ships on (26.4 renamed its keys),
+# and a table of the pack's own would have to be written once per line.
+TOWER_LOOT = "minecraft:chests/stronghold_library"
 TOWER_DOWN = dict(name=f"{NS}:tower_joint")
 
 
@@ -376,7 +380,7 @@ def tower_base(pool):
     t.set(3, 3, 6, "chiseled_deepslate")
     for y in range(1, 6):
         t.set(3, y, 1, "ladder[facing=south]")
-    t.set(1, 1, 2, "barrel[facing=up]", {"id": "minecraft:barrel", "LootTable": f"{NS}:chests/wizard_tower"})
+    t.set(1, 1, 2, "barrel[facing=up]", {"id": "minecraft:barrel", "LootTable": TOWER_LOOT})
     t.set(1, 1, 4, "cartography_table")
     t.set(5, 1, 2, "bookshelf")
     t.set(5, 2, 2, "lantern[hanging=false]")
@@ -408,7 +412,7 @@ def tower_shaft(kind):
         t.set(4, 1, 5, "bookshelf")
         t.set(4, 2, 5, "candle[candles=3,lit=true]")
     else:
-        t.set(2, 1, 5, "chest[facing=north]", {"id": "minecraft:chest", "LootTable": f"{NS}:chests/wizard_tower"})
+        t.set(2, 1, 5, "chest[facing=north]", {"id": "minecraft:chest", "LootTable": TOWER_LOOT})
         t.set(4, 1, 5, "brewing_stand")
         t.set(5, 1, 4, "cauldron")
         t.set(5, 1, 2, "amethyst_block")
@@ -453,6 +457,22 @@ def tower_top():
     for x, z in [(3, 3), (5, 3), (3, 5), (5, 5)]:
         t.set(x, 4, z, "soul_lantern[hanging=true]")
     t.jigsaw(4, 0, 4, "down_north", final_state="minecraft:chiseled_deepslate", **TOWER_DOWN)
+    return t
+
+
+def age(t, seed):
+    """Crack a few bricks of an intact tower piece. Done here and not with a processor list:
+    the rule format differs between Minecraft lines, and a pack that fails to parse stops the
+    server from starting."""
+    r = rng(seed)
+    c = t.size[0] // 2
+    for pos, (name, props, nbt) in sorted(t.blocks.items()):
+        if name == "minecraft:deepslate_bricks" and not (pos[0] == c and pos[2] in (0, 1)):
+            roll = r.random()
+            if roll < 0.12:
+                t.blocks[pos] = ("minecraft:cracked_deepslate_bricks", props, nbt)
+            elif roll < 0.17:
+                t.blocks[pos] = ("minecraft:cobbled_deepslate", props, nbt)
     return t
 
 
@@ -779,8 +799,8 @@ def build_templates():
     for biome in ("plains", "desert", "savanna", "snowy", "taiga"):
         out[f"wild/wayside_shrine/{biome}"] = wayside_shrine(biome)[0]
     out["wild/stone_circle"] = stone_circle()
-    base = tower_base(f"{NS}:wizard_tower/first_floor")
-    library, study, top = tower_shaft("library"), tower_shaft("study"), tower_top()
+    base = age(tower_base(f"{NS}:wizard_tower/first_floor"), 31)
+    library, study, top = age(tower_shaft("library"), 32), age(tower_shaft("study"), 33), age(tower_top(), 34)
     out["wild/wizard_tower/base"] = base
     out["wild/wizard_tower/library"] = library
     out["wild/wizard_tower/study"] = study
@@ -811,16 +831,14 @@ def build_templates():
 
 # ------------------------------------------------------------------ worldgen JSON
 
-def element(template, processors="minecraft:empty"):
+def element(template):
     return {"element_type": "minecraft:single_pool_element", "location": f"{NS}:{template}",
-            "processors": processors, "projection": "rigid"}
+            "processors": "minecraft:empty", "projection": "rigid"}
 
 
 def pool(elements, fallback="minecraft:empty"):
     return {"elements": [{"element": e, "weight": w} for e, w in elements], "fallback": fallback}
 
-
-AGED = f"{NS}:tower_age"
 
 POOLS = {
     "wayside_shrine/plains": pool([(element("wild/wayside_shrine/plains"), 1)]),
@@ -831,15 +849,15 @@ POOLS = {
     "stone_circle": pool([(element("wild/stone_circle"), 1)]),
     # A tower is its base, at least one floor, then floors or the top until the depth runs out;
     # the fallback pool is what closes it with a top.
-    "wizard_tower/base": pool([(element("wild/wizard_tower/base", AGED), 1)]),
-    "wizard_tower/first_floor": pool([(element("wild/wizard_tower/library", AGED), 1),
-                                      (element("wild/wizard_tower/study", AGED), 1)],
+    "wizard_tower/base": pool([(element("wild/wizard_tower/base"), 1)]),
+    "wizard_tower/first_floor": pool([(element("wild/wizard_tower/library"), 1),
+                                      (element("wild/wizard_tower/study"), 1)],
                                      fallback=f"{NS}:wizard_tower/top"),
-    "wizard_tower/upper": pool([(element("wild/wizard_tower/library", AGED), 1),
-                                (element("wild/wizard_tower/study", AGED), 1),
-                                (element("wild/wizard_tower/top", AGED), 1)],
+    "wizard_tower/upper": pool([(element("wild/wizard_tower/library"), 1),
+                                (element("wild/wizard_tower/study"), 1),
+                                (element("wild/wizard_tower/top"), 1)],
                                fallback=f"{NS}:wizard_tower/top"),
-    "wizard_tower/top": pool([(element("wild/wizard_tower/top", AGED), 1)]),
+    "wizard_tower/top": pool([(element("wild/wizard_tower/top"), 1)]),
     "wizard_tower/ruined_base": pool([(element("wild/wizard_tower/ruined_base"), 1)]),
     "wizard_tower/ruined_upper": pool([(element("wild/wizard_tower/ruined_floor"), 1),
                                        (element("wild/wizard_tower/ruined_top"), 1)],
@@ -856,16 +874,6 @@ POOLS = {
     "ocean_rock": pool([(element("wild/ocean_rock"), 1)]),
     "summit_cairn": pool([(element("wild/summit_cairn"), 1)]),
 }
-
-PROCESSORS = {
-    "tower_age": {"processors": [{"processor_type": "minecraft:rule", "rules": [
-        {"input_predicate": {"predicate_type": "minecraft:random_block_match",
-                             "block": "minecraft:deepslate_bricks", "probability": p},
-         "location_predicate": {"predicate_type": "minecraft:always_true"},
-         "output_state": {"Name": f"minecraft:{block}"}}
-        for block, p in (("cracked_deepslate_bricks", 0.12), ("cobbled_deepslate", 0.05))]}]},
-}
-
 
 def surface(biomes, start_pool, size=1, start_height=0, adapt="beard_thin", heightmap="WORLD_SURFACE_WG"):
     s = {"type": "minecraft:jigsaw", "biomes": f"#{NS}:has_structure/{biomes}", "max_distance_from_center": 80,
@@ -958,23 +966,6 @@ SETS = {
     "summit_cairns": spread(24, 8, 73914211, [("summit_cairn", 1)]),
 }
 
-LOOT = {
-    "chests/wizard_tower": {"type": "minecraft:chest", "pools": [
-        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": [
-            {"type": "minecraft:item", "name": f"minecraft:{item}", "weight": weight,
-             "functions": [{"function": "minecraft:set_count",
-                            "count": {"type": "minecraft:uniform", "min": low, "max": high}}]}
-            for item, weight, low, high in (
-                ("book", 10, 1, 3), ("paper", 10, 2, 6), ("amethyst_shard", 8, 1, 4), ("lapis_lazuli", 8, 2, 6),
-                ("glass_bottle", 6, 1, 3), ("candle", 5, 1, 3), ("experience_bottle", 4, 1, 3),
-                ("ender_pearl", 3, 1, 2), ("spyglass", 1, 1, 1))]},
-        {"rolls": 1, "entries": [
-            {"type": "minecraft:empty", "weight": 2},
-            {"type": "minecraft:item", "name": "minecraft:book", "weight": 1,
-             "functions": [{"function": "minecraft:enchant_randomly"}]}]}]},
-}
-
-
 def build_files():
     """{path under the pack: bytes}"""
     templates, version = build_templates()
@@ -987,16 +978,12 @@ def build_files():
         files[f"data/{NS}/structure/{name}.nbt"] = gzip.compress(nbt_bytes(t.to_nbt(version)), mtime=0)
     for name, body in POOLS.items():
         files[f"data/{NS}/worldgen/template_pool/{name}.json"] = dump(body)
-    for name, body in PROCESSORS.items():
-        files[f"data/{NS}/worldgen/processor_list/{name}.json"] = dump(body)
     for name, body in STRUCTURES.items():
         files[f"data/{NS}/worldgen/structure/{name}.json"] = dump(body)
     for name, body in SETS.items():
         files[f"data/{NS}/worldgen/structure_set/{name}.json"] = dump(body)
     for name, values in BIOMES.items():
         files[f"data/{NS}/tags/worldgen/biome/has_structure/{name}.json"] = dump({"values": values})
-    for name, body in LOOT.items():
-        files[f"data/{NS}/loot_table/{name}.json"] = dump(body)
     return files, templates
 
 
@@ -1040,7 +1027,6 @@ def check_references(files):
         need("worldgen/template_pool", body["fallback"], f"pool {name}")
         for entry in body["elements"]:
             need("structure", entry["element"]["location"], f"pool {name}")
-            need("worldgen/processor_list", entry["element"]["processors"], f"pool {name}")
     for name, body in STRUCTURES.items():
         need("worldgen/template_pool", body["start_pool"], f"structure {name}")
         need("tags/worldgen/biome", body["biomes"].lstrip("#"), f"structure {name}")
@@ -1217,6 +1203,9 @@ def main():
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "wb") as f:
             f.write(files[path])
+    for folder, _, _ in os.walk(PACK, topdown=False):          # folders a removed file left empty
+        if not os.listdir(folder):
+            os.rmdir(folder)
     print(f"wild_waystones pack: {len(files)} files, {len(stale)} written or removed, "
           f"{len(templates)} templates, {len(STRUCTURES)} structures in {len(SETS)} sets")
 
