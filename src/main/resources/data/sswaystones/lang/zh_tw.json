@@ -78,6 +78,7 @@
   "config.sswaystones.physical_icon_display": "將每個傳送石碑上方的終界之眼換成其圖示。",
   "config.sswaystones.random_name_language": "隨機產生的傳送石碑名稱所用語言，使用語言代碼。(預設 en_us)",
   "config.sswaystones.village_structures": "在村莊內加入傳送石碑結構（重新啟動後生效）",
+  "config.sswaystones.public_landmarks": "生成的地標（高塔、野外神龕）中的傳送石碑歸伺服器所有，有玩家發現後即對所有人開放。關閉後，與村莊神龕一樣，歸第一個使用它的玩家所有",
   "config.sswaystones.settings_ui": "Java 版「存取設定」按鈕開啟的介面：'sgui'（預設箱子選單）或 'dialog'（含名稱與開關的原生設定對話框）。",
   "config.sswaystones.access_mode_icons": "在公開與伺服器所有的傳送石碑上顯示地球標記頭顱，取代擁有者選擇的圖示。僅為視覺效果；傳送石碑改回私人或隊伍後會恢復擁有者的圖示。"
 }
