@@ -110,14 +110,23 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
             storage.destroyWaystone(record);
     }
 
+    // A server-owned waystone can only be broken by someone who may make one
+    public static boolean mayBreak(Level world, Player player, BlockPos pos) {
+        if (!(world instanceof ServerLevel serverLevel))
+            return true;
+        WaystoneRecord record = getWaystone(pos, serverLevel);
+        return record == null || !record.getAccessSettings().isServerOwned()
+                || Permissions.check(player, "sswaystones.create.server", PermissionLevel.ADMINS);
+    }
+
+    // Stops the mining animation in survival. Creative mode breaks blocks
+    // without ever asking for the destroy progress, so the rule itself is
+    // enforced by the block-break event registered in Waystones
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter world, BlockPos pos) {
-        WaystoneRecord record = getWaystone(pos, (ServerLevel) world);
-        if (record == null || Permissions.check(player, "sswaystones.create.server", PermissionLevel.ADMINS)) {
-            return super.getDestroyProgress(state, player, world, pos);
-        }
-
-        return record.getAccessSettings().isServerOwned() ? 0 : super.getDestroyProgress(state, player, world, pos);
+        if (world instanceof Level level && !mayBreak(level, player, pos))
+            return 0;
+        return super.getDestroyProgress(state, player, world, pos);
     }
 
     // Open GUI
@@ -142,7 +151,7 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
                 newlyCreated = true;
             }
 
-            if (!playerData.discoveredWaystones.contains(waystoneHash) || newlyCreated) {
+            if (!playerData.hasDiscovered(waystoneHash) || newlyCreated) {
                 playerData.discover(waystoneHash);
                 player.sendSystemMessage(Component
                         .translatable("message.sswaystones.discovered",
@@ -150,7 +159,7 @@ public class WaystoneBlock extends BaseEntityBlock implements PolymerBlock {
                         .withStyle(ChatFormatting.DARK_PURPLE));
             }
 
-            ViewerUtil.openGui(serverPlayer, record);
+            ViewerUtil.openFromInteraction(serverPlayer, record);
             return InteractionResult.SUCCESS;
         }
         return super.useWithoutItem(state, world, pos, player, hit);

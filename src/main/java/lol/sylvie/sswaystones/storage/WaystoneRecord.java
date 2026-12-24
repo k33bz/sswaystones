@@ -58,6 +58,7 @@ public final class WaystoneRecord {
     private final ResourceKey<Level> world;
     private final AccessSettings accessSettings;
     private Item icon;
+    private String hash; // SHA-256 of pos and world, worked out once
 
     public static final Codec<WaystoneRecord> CODEC = RecordCodecBuilder.create(instance -> instance
             .group(UUIDUtil.AUTHLIB_CODEC.fieldOf("waystone_owner").forGetter(WaystoneRecord::getOwnerUUID),
@@ -93,8 +94,8 @@ public final class WaystoneRecord {
 
     // Landing spots beside the waystone, checked in this order
     private static final List<Vec3i> LANDING_CHECKS = List.of(new Vec3i(-1, -1, 0), new Vec3i(1, -1, 0),
-            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1),
-            new Vec3i(1, -1, -1), new Vec3i(-1, -1, 1));
+            new Vec3i(0, -1, -1), new Vec3i(0, -1, 1), new Vec3i(-1, -1, -1), new Vec3i(1, -1, 1), new Vec3i(1, -1, -1),
+            new Vec3i(-1, -1, 1));
 
     public void handleTeleport(ServerPlayer player) {
         Level world = player.level();
@@ -255,6 +256,7 @@ public final class WaystoneRecord {
     public void setOwner(Player player) {
         this.owner = player.getUUID();
         this.ownerName = player.getGameProfile().name();
+        StorageChanges.mark();
     }
 
     public String getWaystoneName() {
@@ -264,6 +266,7 @@ public final class WaystoneRecord {
     // Every name passes through here, from the anvil, dialog, Bedrock form, command and old saves alike
     public void setWaystoneName(String waystoneName) {
         this.waystoneName = WaystoneNames.sanitize(waystoneName);
+        StorageChanges.mark();
     }
 
     public BlockPos getPos() {
@@ -284,6 +287,7 @@ public final class WaystoneRecord {
 
     public void setIcon(Item icon) {
         this.icon = icon;
+        StorageChanges.mark();
     }
 
     public static class AccessSettings {
@@ -316,22 +320,23 @@ public final class WaystoneRecord {
         }
 
         public boolean canPlayerAccess(WaystoneRecord parent, ServerPlayer player) {
-            if (ViewerUtil.mayAccessAll.contains(player.getUUID())
-                    && Permissions.check(player, "sswaystones.showall", PermissionLevel.ADMINS))
-                return true;
-
-            PlayerData data = WaystoneStorage.getPlayerState(player);
-            if (data.discoveredWaystones.contains(parent.getHash()))
-                return true;
-
-            if (this.isEffectivelyGlobal())
-                return true;
-
             PlayerTeam team = player.getTeam();
-            if (team != null && team.getName().equals(this.team))
-                return true;
+            return this.canAccess(seesAll(player),
+                    WaystoneStorage.getPlayerState(player).hasDiscovered(parent.getHash()),
+                    team == null ? null : team.getName());
+        }
 
-            return false;
+        // The rule itself, with the player's side already looked up. The viewer
+        // looks it up once and then asks this for every waystone on the server
+        public boolean canAccess(boolean seesAll, boolean discovered, @Nullable String playerTeam) {
+            return seesAll || discovered || this.isEffectivelyGlobal()
+                    || (this.hasTeam() && this.team.equals(playerTeam));
+        }
+
+        // /sswaystones showall, for admins
+        public static boolean seesAll(ServerPlayer player) {
+            return ViewerUtil.mayAccessAll.contains(player.getUUID())
+                    && Permissions.check(player, "sswaystones.showall", PermissionLevel.ADMINS);
         }
 
         public boolean isGlobal() {
@@ -340,6 +345,7 @@ public final class WaystoneRecord {
 
         public void setGlobal(boolean global) {
             this.global = global;
+            StorageChanges.mark();
         }
 
         public boolean isServerOwned() {
@@ -348,6 +354,7 @@ public final class WaystoneRecord {
 
         public void setServerOwned(boolean server) {
             this.server = server;
+            StorageChanges.mark();
         }
 
         public String getTeam() {
@@ -356,6 +363,7 @@ public final class WaystoneRecord {
 
         public void setTeam(String team) {
             this.team = team;
+            StorageChanges.mark();
         }
 
         public boolean hasTeam() {
@@ -368,6 +376,7 @@ public final class WaystoneRecord {
 
         public void setNameHidden(boolean hideName) {
             this.hideName = hideName;
+            StorageChanges.mark();
         }
     }
 
@@ -375,8 +384,13 @@ public final class WaystoneRecord {
         return HashUtil.waystoneIdentifier(pos, world);
     }
 
+    // pos and world are final, so the hash never changes. It used to be
+    // recomputed on every call, and the viewer calls this for every waystone on
+    // the server each time it opens
     public String getHash() {
-        return HashUtil.getHash(this);
+        if (this.hash == null)
+            this.hash = HashUtil.getHash(this);
+        return this.hash;
     }
 
     public Component getWaystoneText() {

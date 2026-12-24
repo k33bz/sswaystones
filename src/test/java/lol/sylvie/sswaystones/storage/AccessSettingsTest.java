@@ -75,4 +75,33 @@ class AccessSettingsTest {
         assertFalse(a.hasTeam());
         assertTrue(a.isNameHidden());
     }
+
+    @Test
+    void privateWaystoneNeedsDiscovery() {
+        AccessSettings a = new AccessSettings(false, false, "");
+        assertFalse(a.canAccess(false, false, null));
+        assertFalse(a.canAccess(false, false, "red"));
+        assertTrue(a.canAccess(false, true, null));
+        assertTrue(a.canAccess(true, false, null)); // showall
+    }
+
+    @Test
+    void globalAndServerOwnedAreOpenToAll() {
+        assertTrue(new AccessSettings(true, false, "").canAccess(false, false, null));
+        assertTrue(new AccessSettings(false, true, "").canAccess(false, false, null));
+    }
+
+    @Test
+    void teamWaystoneIsOpenToThatTeamOnly() {
+        AccessSettings a = new AccessSettings(false, false, "red");
+        assertTrue(a.canAccess(false, false, "red"));
+        assertFalse(a.canAccess(false, false, "blue"));
+        assertFalse(a.canAccess(false, false, null));
+    }
+
+    @Test
+    void aTeamWithAnEmptyNameMatchesNothing() {
+        // "" is how a waystone with no team is stored
+        assertFalse(new AccessSettings(false, false, "").canAccess(false, false, ""));
+    }
 }
