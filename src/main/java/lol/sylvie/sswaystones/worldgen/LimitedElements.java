@@ -27,8 +27,6 @@ public final class LimitedElements {
     }
 
     private static final String API = "dev.worldgen.lithostitched.api.worldgen.poolelement.DelegatingElementBuilder";
-    private static final String CONFIG = "dev.worldgen.lithostitched.worldgen.poolelement.DelegatingConfig";
-    private static final String ELEMENT = "dev.worldgen.lithostitched.worldgen.poolelement.DelegatingPoolElement";
     private static boolean warned = false;
 
     /**
@@ -45,8 +43,13 @@ public final class LimitedElements {
             builder = api.getMethod("limitedCount", int.class).invoke(builder, 1);
             builder = api.getMethod("named", Identifier.class).invoke(builder, Waystones.id("village_waystone"));
             Object config = api.getMethod("build").invoke(builder);
-            return (StructurePoolElement) Class.forName(ELEMENT).getConstructor(Class.forName(CONFIG))
-                    .newInstance(config);
+            // The element class is not part of the API and has moved between versions
+            // (worldgen.poolelement in 1.x, impl.worldgen.poolelement in 2.x). It sits
+            // beside the config the builder returns.
+            Class<?> configType = config.getClass();
+            Class<?> elementType = Class.forName(configType.getPackageName() + ".DelegatingPoolElement", true,
+                    configType.getClassLoader());
+            return (StructurePoolElement) elementType.getConstructor(configType).newInstance(config);
         } catch (ReflectiveOperationException | RuntimeException e) {
             if (!warned) {
                 warned = true;
