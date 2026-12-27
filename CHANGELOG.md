@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2+k33bz.16 — One waystone per village with Lithostitched 2
+
+- **One waystone per village holds again with Lithostitched 2.x.** Lithostitched 2 moved the class this mod wraps its shrine in. The lookup failed, the server logged "its element limit could not be used", and shrines were added with no limit: one Towns and Towers village held eight. The class is now found next to the one Lithostitched's own API returns, which works for 1.x and 2.x.
+- Only newly generated villages change.
+- Checked on Minecraft 26.4.1 with Lithostitched 2.0.9, Terralith 3.0.0 and Towns and Towers 1.13.13: 68 villages of 34 types placed on the same seed held up to 13 waystones each before, and none (29) or one (39) after.
+
 ## 1.3.2+k33bz.15 — Waystones in the wild
 
 Waystones now generate outside villages, in new chunks. The same structures are on every Minecraft line.
